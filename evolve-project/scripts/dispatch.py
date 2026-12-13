@@ -145,7 +145,12 @@ def _request(records, data, mode, cap):
 
     purpose = data['purpose']
     prior = records.get(purpose)
-    if prior and prior['stage'] != 'verified':
+    # An explicitly requested stop of a freshly verified, pinned plan can
+    # supersede a proposed edit. Never infer that an unknown write failed.
+    supersede = (prior and prior['stage']=='suggested' and prior['change']=='update'
+                 and intent in ('pause','disable') and data.get('plan_id')
+                 and data['plan_id']==prior['target'].get('plan_id'))
+    if prior and prior['stage'] != 'verified' and not supersede:
         return _reply('pending', 'Reconcile this operation with confirm; never replay it.',
                       **deepcopy(prior))
     if intent == 'enable' and mode == 'A':

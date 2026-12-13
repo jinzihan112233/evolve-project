@@ -211,3 +211,30 @@ class FlowTests(unittest.TestCase):
             "finish", outcome="verified", evidence="ok", spec="ok", standards="ok", independent="case"
         )
         self.assertEqual(self.db.read()["tasks"][tid]["level"], 4)
+
+    def test_file_replaced_by_directory_is_stale_not_an_unrelated_blocker(self):
+        self.send("start", goal="old")
+        tid = self.select()
+        (self.root / "output.txt").write_text("before")
+        self.finish()
+        self.send("end", reason="done")
+        (self.root / "output.txt").rename(self.root / "moved.txt")
+        (self.root / "output.txt").mkdir()
+        self.assertIn(tid, self.send("start", goal="another task")["stale_tasks"])
+        with self.assertRaises(ValueError):
+            self.select()
+        self.send("select", title="new", basis="need", check="new", preserve="old", files=["other.txt"])
+
+    def test_remaining_deadline_does_not_reset_on_resume(self):
+        from unittest.mock import patch
+
+        with patch("workflow.time.time", return_value=1000):
+            self.send("start", goal="short deadline", seconds=5)
+            self.send("pause", reason="handoff")
+        with patch("workflow.time.time", return_value=1006):
+            r = self.send("resume")
+            self.assertEqual(r["deadline"], 1005)
+            self.assertTrue(r["expired"])
+            with self.assertRaisesRegex(ValueError, "time budget"):
+                self.select()
+            self.send("end", reason="time elapsed")

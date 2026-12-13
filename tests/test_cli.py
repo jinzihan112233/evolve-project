@@ -225,3 +225,147 @@ class CliTests(unittest.TestCase):
             ),
         )
         self.assertEqual(self.cli("status")["task"]["milestone"], "show Rui only")
+
+    def test_custom_ceiling_survives_cli_and_unrelated_changes(self):
+        self.cli(
+            "mode",
+            "autonomy.preset",
+            "custom",
+            "--lock",
+            data={"custom_actions": ["workspace", "local"]},
+        )
+        self.cli("mode", "resource.preference", "speed")
+        state = self.cli(
+            "config",
+            data={
+                "grants": ["workspace", "local", "merge"],
+                "effects": {"merge": []},
+                "custom_actions": ["workspace", "local", "merge"],
+            },
+        )
+        self.assertEqual(state["capabilities"], ["workspace", "local"])
+        self.assertEqual(state["saved"]["custom_actions"], ["workspace", "local"])
+
+    def test_browser_required_for_web_not_for_terminal_and_desktop(self):
+        for kind in ["tool", "desktop", "web"]:
+            with self.subTest(kind=kind):
+                opt = self.cli("config", data={"project_type": kind, "ui_change": True, "risk": "low"})
+                self.assertEqual(
+                    "browser_verification" in opt["workflow"]["pending_features"], kind == "web"
+                )
+
+    def test_frozen_outcome_identity_survives_renaming(self):
+        owner = self.cli("start", "--goal", "collect opportunities")["owner"]
+        record = dict(
+            title="Ignore case during deduplication",
+            scenario="paste tags",
+            outcome="case insensitive unique list",
+            status="rejected",
+            reason="project requires case distinctions",
+        )
+        self.cli("idea", "--run", owner, data=record)
+        changed = {**record, "title": "Merge tags that differ in case", "status": "backlog"}
+        self.cli("idea", "--run", owner, data=changed, rc=2)
+        self.cli(
+            "idea", "--run", owner, data={**changed, "new_signal": "request changed to case neutral"}
+        )
+        self.assertEqual(len(self.cli("history")["ideas"]), 1)
+
+    def test_changed_required_file_stales_transitive_child(self):
+        owner = self.cli("start", "--goal", "two steps")["owner"]
+        ids = []
+        for name in ("A", "B", "C"):
+            t = self.cli(
+                "select",
+                "--run",
+                owner,
+                data=dict(
+                    title=name,
+                    basis="test",
+                    check="result",
+                    preserve="order",
+                    before="none",
+                    files=[name],
+                    depends=ids[-1:],
+                ),
+            )
+            (self.root / name).write_text("one")
+            self.cli(
+                "finish",
+                "--run",
+                owner,
+                data={
+                    "outcome": "verified",
+                    "evidence": "checked",
+                    "spec": "covered",
+                    "standards": "ok",
+                },
+            )
+            self.cli(
+                "decision",
+                "--run",
+                owner,
+                data=dict(task=t["task"], verdict="accepted", reason="delegated check"),
+            )
+            ids.append(t["task"])
+        (self.root / "A").write_text("operator change")
+        self.cli(
+            "delivery",
+            "--run",
+            owner,
+            data={"task": ids[-1], "stage": "integrated", "evidence": "not enough"},
+            rc=2,
+        )
+        self.assertIn(ids[-1], self.cli("status")["stale_tasks"])
+
+    def test_static_scan_recognizes_bundled_fixture_categories_without_execution(self):
+        for fixture, kind in [("desktop", "desktop"), ("web", "web"), ("handover", "tool")]:
+            with self.subTest(fixture=fixture):
+                src = Path(__file__).resolve().parent / "fixtures" / fixture
+                self.root = src
+                result = self.cli("scan")["profile"]
+                self.assertEqual(result["project_type"], kind)
+                self.assertTrue(result["has_tests"])
+                self.assertFalse((src / ".evolve").exists())
+
+    def test_explicit_milestone_beats_unlocked_preference_after_resume(self):
+        self.cli("mode", "run.goal", "single")
+        r = self.cli("start", "--goal", "higher risk", data={"mode": "milestone"})
+        self.cli("pause", "--run", r["owner"], data={"reason": "brief pause"})
+        r = self.cli("resume")
+        self.assertEqual(self.cli("status")["run"]["mode"], "milestone")
+        t = self.cli(
+            "select",
+            "--run",
+            r["owner"],
+            data=dict(
+                title="milestone",
+                basis="test",
+                check="one",
+                preserve="two",
+                files=["config"],
+                before="three",
+            ),
+        )
+        self.assertEqual(t["level"], 4)
+        self.cli(
+            "finish",
+            "--run",
+            r["owner"],
+            data=dict(outcome="verified", evidence="x", spec="y", standards="z"),
+            rc=2,
+        )
+
+    def test_t22_unknown_usage_and_expired_lease(self):
+        r = self.cli("start", "--goal", "count what is known")
+        self.assertNotIn("metrics", self.cli("status")["run"])
+        self.cli("metrics", "--run", r["owner"], data={"agent_runs": 2, "seconds": 5.25})
+        self.assertEqual(self.cli("status")["run"]["metrics"], {"agent_runs": 2, "seconds": 5.25})
+        self.cli("metrics", "--run", r["owner"], data={"tokens": -1}, rc=2)
+        self.cli("metrics", "--run", r["owner"], data={"tokens": 2.3}, rc=2)
+        self.cli("metrics", "--run", r["owner"], data={"seconds": 1}, rc=2)
+        self.cli("end", "--run", r["owner"], data={"reason": "done"})
+        self.cli("start", "--goal", "new run")
+        prev = [r for r in self.cli("history")["events"] if r["event"] == "previous"][0]
+        self.assertEqual(prev["metrics"]["seconds"], 5.25)
+        self.assertNotIn("tokens", prev["metrics"])

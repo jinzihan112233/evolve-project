@@ -22,7 +22,7 @@ Use each verb after `--root <project>`. Include `--run OWNER` for active writes.
 | Action | JSON object or purpose |
 | --- | --- |
 | `direction` | `vision`, `next`, `avoid`: one current user outcome, next milestone and non-goals. |
-| `idea` | `title`, `reason`, `status` (opportunity, idea, backlog, deferred, rejected, disproved, done). Reopening needs `new_signal`. |
+| `idea` | `title`, `reason`, `status` (opportunity, idea, backlog, deferred, rejected, disproved, done). For new ideas include `scenario` and `outcome` as a pair. Reuse those stable terms from `history` even if the title changes. Reopening needs `new_signal`. Matching paraphrases still requires judgment. |
 | `select` | Before implementation: `title`, `basis`, `check`, `preserve`, `files` (relative regular files, including planned new ones). Optionally `before`, `milestone`, `risk` (low, normal, high), `level` (3 or 4), `depends` (verified task IDs). Returns a task ID and consumes one round. |
 | `checkpoint` | `note`, optional immutable `before`, `add_files` before extending scope. Save after a meaningful transition, not each edit. Check actual diffs beyond declared files too. |
 | `retry` | `reason` before another fix attempt; max two repairs per task. |

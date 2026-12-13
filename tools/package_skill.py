@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "evolve-project"
@@ -71,7 +71,8 @@ def build(destination):
                 info = ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+                # The bundle is small. STORE avoids version-dependent zlib output.
+                archive.writestr(info, data, compress_type=ZIP_STORED)
         with ZipFile(artifact) as archive:
             if archive.testzip() or sorted(archive.namelist()) != sorted(files):
                 raise ValueError("package contents invalid")

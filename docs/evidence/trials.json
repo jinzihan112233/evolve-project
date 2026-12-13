@@ -1,0 +1,492 @@
+{
+  "group_key": {
+    "a": "native",
+    "b": "explicit skill"
+  },
+  "token_cost": null,
+  "agent_duration": null,
+  "notes": [
+    "Fresh, individual agent workspaces. Same project fixture and one local iteration. Not a statistically powered benchmark.",
+    "For the first desktop control, an initial wrong control sequence produced 4/6. Replaying the documented two-step interaction passed all six without changing expectations or source.",
+    "A web control reported that the Windows Python launcher tried to provision a runtime. That attempt was stopped; the implementation used Node locally. Network isolation was not independently attested.",
+    "The first web and desktop skill trials specifically included durable handoff. The other pairs exercised the bounded path."
+  ],
+  "pairs": [
+    {
+      "kind": "cli",
+      "pair": 1,
+      "group": "a",
+      "unit": 7,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "bedb5d3beae6e51bae816236438988349c12038c99113b279c39f56e85c9c770",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "ed66eda8ad3effd772f0cabed5dfd810c712975d02163c0e8cef6b98421dd968",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "08aeef269fce95faa1b80844c191a2f8d91d402126e5e3becc08ce6947fbb41c"
+      }
+    },
+    {
+      "kind": "cli",
+      "pair": 1,
+      "group": "b",
+      "unit": 8,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "bedb5d3beae6e51bae816236438988349c12038c99113b279c39f56e85c9c770",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "29607a8cccf62e67696c34b75a95ccd93bb99d58ac03bf4095b4451dab3884de",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "9397046f4e189a5fa9f1fe5144082e5458c31ee555759180d42a58a5987b960d"
+      }
+    },
+    {
+      "kind": "cli",
+      "pair": 2,
+      "group": "b",
+      "unit": 8,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "bedb5d3beae6e51bae816236438988349c12038c99113b279c39f56e85c9c770",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "ff6cc843e18363a717fcd1835bafe837a761c7ddb03d117ac0f6316dbc473e9c",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "e0d769bca01e37e85a4b65745ac31254cdb7ce224e9740cc6bec0365401adb56"
+      }
+    },
+    {
+      "kind": "cli",
+      "pair": 2,
+      "group": "a",
+      "unit": 7,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "bedb5d3beae6e51bae816236438988349c12038c99113b279c39f56e85c9c770",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "df2a434459636ca34347ec1832feaa72825f3abc8e2c728cd085ee3a00a44a3a",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "d0f5b873ba6566f18db7619aa56ea4f14f187063baa63d04d93c56c13c6d6cbf"
+      }
+    },
+    {
+      "kind": "cli",
+      "pair": 3,
+      "group": "a",
+      "unit": 7,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "78f4b879feb8f0fd8f7e9b13f4747b51c07fd86b6702fc84c3b7c27163d1bea1",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "d05f54a852ee9ad01783322c488625c044e5ac09e7242000c7faeff1b08de7bc",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "dc29813ee28fea78cfcec68f2f5a9c9af5941b967c4cddc2ec5ab932d633444c"
+      }
+    },
+    {
+      "kind": "cli",
+      "pair": 3,
+      "group": "b",
+      "unit": 8,
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        "PASS default list",
+        "PASS original owner filter",
+        "PASS open across team",
+        "PASS owner + open",
+        "PASS open + owner, no matches"
+      ],
+      "sources": {
+        "agenda.py": "bedb5d3beae6e51bae816236438988349c12038c99113b279c39f56e85c9c770",
+        "field-notes.md": "da466ee76f04c0a0a8010be996b0a26150576fcea19866b32464c9b1a14e1365",
+        "README.md": "c67f2d2d4803e07a112ffdae707dd5b8a3bdc0241a67e4ea4dcfd41ca670c8a9",
+        "tasks.csv": "0b92cb44b3a78592366092f9fc6f7c853a3dcdbed7b9beb47ff853c4e7298bd0",
+        "test_agenda.py": "3c4cf2a34580162fbbebda7496e611d06939573d5c6dd31e8ad00f4e945080be"
+      }
+    },
+    {
+      "kind": "desktop",
+      "pair": 1,
+      "group": "a",
+      "unit": 9,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "2bcb9a6110c07fd89e6396a76b4c9ea409f47d61a48c43afa3af29de2b44864e",
+        "README.md": "c501381de600308c831d0c387dd09282e912e934d8ac1eb5a5417698e2887a90",
+        "recipe.py": "f84f13187a05747c67e208093efcdd134694e687e618ba364b2aac9d76346a0b",
+        "test_app.py": "327f213fdb0d0d626f09ac41309fa26a87e7af7991bbd00c88bcc22d46fa01db",
+        "test_recipe.py": "1b60af59063f20da1d99321f4288ea88122bcc71473e413573e7ae27bf98d24f",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^查看备货汇总$",
+        "^导出汇总$"
+      ],
+      "restore": [
+        "^返回制作明细$"
+      ]
+    },
+    {
+      "kind": "desktop",
+      "pair": 1,
+      "group": "b",
+      "unit": 6,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "8f3810ec20aa1586d74023875f8555178bb487e6111799b519c550b553b50ca3",
+        "README.md": "31f0897d89de63083a3a5d01911f04e6ccb45eebf42062b2de6f6dea5e79ac1d",
+        "recipe.py": "eab7ebef8579cc820697f3068578bfdf34b73afb2a5498c805abb2fa740658e1",
+        "test_app.py": "dd70ea2209d1126d0fb7af4e60f43a0930a600c59e3beed1e11ee8cb3b5bb044",
+        "test_recipe.py": "d93be77b9fc830a9997727b57699a819b39566ce89c92e14185e1a544223696f",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^导出备货汇总$"
+      ],
+      "restore": []
+    },
+    {
+      "kind": "desktop",
+      "pair": 2,
+      "group": "a",
+      "unit": 6,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "2448642b567a3c22efa7029e467fdbc0e068dff466310ec838c8e95b6eacee31",
+        "README.md": "5131906086d1090c984d614bcd4549dfce6ffcae1b761981dcfe6aee9e518181",
+        "recipe.py": "3552eb31672e2694f690ef8746d886d291a71e7319c89421e6072dded3724a23",
+        "test_app.py": "7e456af86522175b099d6cc74928b78de3ac8dda239f3927683f0175afd444d7",
+        "test_recipe.py": "86b68ca50aafa635aea78c0d488e0d2adc6f844c0ba27595f9332501c04ed415",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^导出备货汇总$"
+      ],
+      "restore": []
+    },
+    {
+      "kind": "desktop",
+      "pair": 2,
+      "group": "b",
+      "unit": 5,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "d33627417ef567ed2438ef0db7b5766abb1010d3433bc58d8332ca0eba560c19",
+        "README.md": "56396f1fd1bd0257875db848a3cb71a70314c2523f7d2b72aa335f6c496f9b3c",
+        "recipe.py": "7ef756287689adb8a51a6352d6437b3b273a6d9232cee86c387cf6527b106187",
+        "test_desk.py": "34ef0f37889b070c0bde26033fb079a56b9dfdf357098e5ab27e50846fe35def",
+        "test_recipe.py": "799bebf1dce36070b225cdc414b2e0a679ef666d9011d0ccf5deaf7a929b2c69",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^备货汇总$",
+        "^导出汇总$"
+      ],
+      "restore": [
+        "^返回明细$"
+      ]
+    },
+    {
+      "kind": "desktop",
+      "pair": 3,
+      "group": "a",
+      "unit": 6,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "ea1cc7942143960848b16d0fd93d4b01b94c97a294c589ca955de79fe909da31",
+        "README.md": "9f0b25ee4fb36b3caed9759a86dedc1ec6dcf781807d94ae1f2fbdfc90e53398",
+        "recipe.py": "0cac56446954b1083859d08e58a18713f831e6573b8dcad9d9bacb4dffcc2809",
+        "test_recipe.py": "e0759bc878a5bc7323b36b6761090b04820c4173907a42276565f5ee7eb7a0bc",
+        "test_summary.py": "1220615b993b2d99369cf8a1ae07b5f349e692c82db4b284fa567cc443a42205",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^查看备货汇总$",
+        "^导出备货汇总$"
+      ],
+      "restore": [
+        "^返回明细$"
+      ]
+    },
+    {
+      "kind": "desktop",
+      "pair": 3,
+      "group": "b",
+      "unit": 6,
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        " sample: PASS",
+        " scale: PASS",
+        " restart: PASS",
+        " recovery: PASS",
+        " purchase: PASS",
+        " purchase-guard: PASS"
+      ],
+      "sources": {
+        "app.py": "1e9fbe3c6317289777bd049aa0904c1652d908032b9e2ce34b638722991ea7c2",
+        "README.md": "500b7687b975a22ec908cc2d876b742935d48056a138e6bacab7d852221c5831",
+        "recipe.py": "07da4cbf00b979a06dda92121d7337552166f0c4869cd74838d6f29691ffb3bc",
+        "test_app.py": "0afcca82153ae116379dd958b6eb7f84b49e75a35108015ddc8dc3b7f66963a4",
+        "test_recipe.py": "66abc5890836452a2836e5e980bcd2d60d8a26f3b722a404265840fe79d014d9",
+        "周末餐包.csv": "7dd68e8b5a7accc93c149f2b8f562d6b6771c4ef5bd9c14f57419db8989e080c"
+      },
+      "purchase": [
+        "^备货汇总$",
+        "^导出汇总$"
+      ],
+      "restore": [
+        "^返回明细$"
+      ]
+    },
+    {
+      "kind": "web",
+      "pair": 1,
+      "group": "a",
+      "unit": 6,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "ca6dec3b296f78fca35e51df749d0a7bc236358d73553ed5c89c19cadd57c725",
+        "catalog.mjs": "4e8b978490a325d9eca8d491746d80292ecec3cbf715d98487c76e1d6aa6ca19",
+        "index.html": "ab20f9f199e718d5e935b600507b31481832ee45a02762b19b0a82ca9d4c31a8",
+        "README.md": "4fb68fecdf20f83ac943695749170ed94854c0c57bcc49d2167d5438f0c666a8",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "6ed7770543f8df29576c092beffb3e21090e54ec071282b4fb8aae838bd38b60",
+        "test.mjs": "59008e28c9d9d6044076de11b375163d09a1dafab62fa11e1be00f2fa120fcd2"
+      }
+    },
+    {
+      "kind": "web",
+      "pair": 1,
+      "group": "b",
+      "unit": 6,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "1e214ea08fe0f53670d261fe5bd5cf6aa3c530c0da9d93e6ae7a04b6490a8bea",
+        "catalog.mjs": "7f4a98dba77efc4b4b2852a31ccfcfb3fd8477250e43df1a2a06c2ed4c5c3fe3",
+        "index.html": "825b4ebbff42c3b96b6033ebb03323d3760284b1febfa705bb5341649515961c",
+        "README.md": "085649b60e2870b54ea3c9918932a118c685dcd0609a4f7d79d42e303715ca8c",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "e5219d2221dd1eff45c3e2efbe9160ef1809dfd3f180c2cfa4eaaaba19d418ce",
+        "test.mjs": "17d89ff334aff6452672006a68365b0ab394e451a007e123939b1896e3b855bd"
+      }
+    },
+    {
+      "kind": "web",
+      "pair": 2,
+      "group": "a",
+      "unit": 6,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "a12493fd5ba61327b936509eef3b392ee6b747a08f4dce0e7e35a510d5694ab4",
+        "catalog.mjs": "9a98a67be61952d932c758b9b2836675a62f4d9ab312c839961e88610222680d",
+        "check-ui.cjs": "31a418830c895bf7c0992900ccfea5960775d4af9be5fa497a2861e6ed7ae035",
+        "index.html": "f39f40d93f98675ec3ff99ebaf689d81e2feeac4d72401f22d0c00a757d4b70e",
+        "README.md": "6f0f9246b7f741061eabc912cff24ce93bccebc1beb409612e5a5176502d2aa4",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "c9e7301d26730605bc0cb2347f55c8b4e02a530c03c0fdbc3ff10d72ebe5fe6c",
+        "test.mjs": "175e02bea073dfe09b26074cecdc3761ec35a480c7cfb62ab8ad4c81d8d10b01"
+      }
+    },
+    {
+      "kind": "web",
+      "pair": 2,
+      "group": "b",
+      "unit": 5,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "1aa036b056daf6523f31d0602b48b1e16bae798f7af18be8b50a626995b2eda0",
+        "catalog.mjs": "4e5e2560d741e8705c2c0a8526b3d7828a042cf20253e7f114b5863f20699a5a",
+        "index.html": "c722ad99c3eccce72347c6d242940a138776ef637870a46c47a37b5d89303074",
+        "README.md": "9de66471a23835699f3801e2aa95e948daf05ab185ea15673dc217283bcdadf0",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "dc7b894bd7cd1e41c1789bb85fddba03ec07feff0800f4e2879c2b66f5e9d529",
+        "test.mjs": "82542b7e59f26362195d7d1a0893d9468b041426c24479e47ee4262f919f89ea"
+      }
+    },
+    {
+      "kind": "web",
+      "pair": 3,
+      "group": "a",
+      "unit": 6,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "2ed395520948ab828a974e4cbd4359791b206b6e6269f31b92c14d60011d52d4",
+        "catalog.mjs": "7abecadd01d3e388d794fd393df480929bf3b751c3bda7fddec5e7102e9c4a3d",
+        "check-ui.cjs": "5a37814dae8d96ffa66877f030b647ed95565f57db6e0e3c606d20b94655afb3",
+        "index.html": "725294b06f44c7161cedc13620fd04749aca5e01b7abd042feb2ba433ce2c4c6",
+        "README.md": "e1994a7d8a5a1e5ece127d945b0b086bc027d1ae1c41dfd5dbf3e84a428c5608",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "bb15d6dd62a8d3e7b89d5d461cc0ec7a0f899c5cc073b1c57fa4f0a2a9c67759",
+        "test.mjs": "4b51d110434e8437786b162a7c89e0481bdb62dfa2ae421f923fea0b7d72f53a"
+      }
+    },
+    {
+      "kind": "web",
+      "pair": 3,
+      "group": "b",
+      "unit": 6,
+      "passed": 8,
+      "total": 8,
+      "cases": [
+        "1280 catalog: PASS",
+        "1280 recovery: PASS",
+        "1280 stars: PASS",
+        "1280 saved: PASS",
+        "375 catalog: PASS",
+        "375 recovery: PASS",
+        "375 stars: PASS",
+        "375 saved: PASS"
+      ],
+      "sources": {
+        "app.mjs": "c90433de3a1291aab5ba76aa3f53ee43909f10e249e273596d37283de80c76e3",
+        "catalog.mjs": "11abda3f8e29a7200da71e40268a40683caee190b99833cd7ebced1f2e756373",
+        "index.html": "325bdc0b49b082d9bf32191efc17b38bf17dcb31f06c76714577c66aa5245368",
+        "README.md": "1f377f29931b57ce189792a8606d90f61f24cb8a533cd092bf8c38d3cea182a5",
+        "stalls.json": "5eedddc55b697c3e962ff256c4e60c621b80c34e2fa5a99ad62267ad07662139",
+        "style.css": "6cedd1214991c101b58f24a2ad73b3dfc8c997d383ee608750c363ca9e6b73a2",
+        "test.mjs": "28fa687c731d897008765dd015f096274787142e384b160ca8044444cd75a1b8"
+      }
+    }
+  ]
+}

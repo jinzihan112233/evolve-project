@@ -32,7 +32,7 @@ FIELDS = {
     "start": "goal mode rounds seconds constraints legacy_reviewed wake event_id",
     "resume": "retired reason",
     "direction": "vision next avoid",
-    "idea": "title status reason new_signal",
+    "idea": "title status reason new_signal scenario outcome",
     "select": "title milestone basis check preserve files before risk level depends probe",
     "checkpoint": "note before add_files reconciled",
     "retry": "reason",
@@ -114,11 +114,12 @@ def readonly(db, s, a, data):
             "actions": s["operations"],
             "tasks": [
                 {
-                    k: t[k]
+                    k: t.get(k)
                     for k in (
                         "id",
                         "title",
                         "depends",
+                        "invalidated_by",
                         "technical",
                         "acceptance",
                         "integrated",
@@ -189,6 +190,7 @@ def mutate(db, s, a, data):
             s["config"],
             {
                 "risk": data.get("risk", "normal"),
+                "explicit": {"run.goal": s["run"]["mode"]} if s["run"] else {},
                 "important": s["run"] is not None and s["run"]["mode"] == "milestone",
             },
         )
@@ -270,6 +272,18 @@ def mutate(db, s, a, data):
             flow.require(
                 s["run"] and data and all(type(v) in (int, float) and v >= 0 for v in data.values()),
                 "supply measured nonnegative totals for this run only",
+            )
+            previous = s["run"].get("metrics", {})
+            flow.require(
+                all(
+                    key not in ("agent_runs", "reviews", "tokens") or type(value) is int
+                    for key, value in data.items()
+                ),
+                "supply whole-number counts",
+            )
+            flow.require(
+                all(value >= previous.get(key, 0) for key, value in data.items()),
+                "cumulative measurements cannot decrease",
             )
             s["run"].setdefault("metrics", {}).update(data)
             return {"metrics": s["run"]["metrics"]}

@@ -1,0 +1,35 @@
+{
+  "target": "evolve-project",
+  "entry_sha256": "007a41069de42b8b2df23c76bd43a38f1c6cb4d8ededd2301d8b75934849bd17",
+  "method": "One informed session, four user scenarios and one control. Five temporary offline terminal copies. Python 3.14.7, in-process evolve.main and main.py as __main__. Tested sources unchanged.",
+  "observed": {
+    "T01": "Read-only advice: help, modes, scan, config, recommend, status and setup returned 0. No write attempts or app runs; snapshots unchanged. 16 settings, 66 options with use, caution, cost and field rollback text.",
+    "T05/T06": "Batch copy fix: two characters in one write; refactor deferred. Three before/after replays matched except intended text: invalid input then recovery and reuse, immediate quit, EOF. No browser check claimed.",
+    "T08/T10": "Mature fixture, no feedback. Hypothesis: appending to pasted output loses order or case. One-shot and split results matched. Continuous journal ended done, zero selected tasks, unchanged product. Reopen on mismatch or reported repeat-entry friction.",
+    "T14/T15": "Direct replay returned UI, ui, QA in order. No plugin calls, installs or confirmations."
+  },
+  "simulated_inputs": {
+    "T09": "Automatic history saves a paste but breaks fresh-list isolation. Feeding previous A with new B yielded A, B rather than B. Kept explicit paste; no persistence implemented.",
+    "T14/T15": "Hypothetical options only: skip compulsory interview/commit as out of scope; exact-fit replay duplicates the direct check and calls were forbidden.",
+    "T16": "In-memory policy: lock beat both overrides; temporary economy reverted. Two distinct waste examples suggested a reportable change; duplicate examples did not. Regression suggested rollback.",
+    "T17": "In-memory rejection of A in A->B->C invalidated B and C; unrelated D stayed ready. No integration."
+  },
+  "reproduced_limits": [
+    {
+      "case": "T05",
+      "at": "settings.py:447-448",
+      "input": {
+        "risk": "low",
+        "ui_change": true,
+        "project_type": "tool"
+      },
+      "result": "config and recommend flagged missing browser_verification on a terminal-only tool. Desktop config did too; ui_change=false cleared it."
+    },
+    {
+      "case": "T10",
+      "at": "workflow.py:349-365",
+      "result": "After start, reject idea Case-insensitive deduplication. Requeue without new_signal: case/space variant returned 2; Ignore case when deduplicating tags returned 0. Title matching only, not observed agent repetition."
+    }
+  ],
+  "review_gaps": "Independent agent verdict blocked for all ten. No fresh prompt routing, blind review, real plugin or source verification, long-term tuning, live interruption or reintegration."
+}

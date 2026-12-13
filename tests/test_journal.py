@@ -62,6 +62,7 @@ class JournalTests(unittest.TestCase):
         (self.root / "你好.txt").write_text("old")
         baseline = journal.snapshot(self.root, ["你好.txt", "new.txt"])
         self.assertFalse(journal.drift(self.root, baseline))
+        self.assertEqual(journal.snapshot(self.root, [r".\new.txt"]), {"new.txt": None})
         (self.root / "你好.txt").write_text("new")
         self.assertEqual(journal.drift(self.root, baseline), ["你好.txt"])
         for bad in [
