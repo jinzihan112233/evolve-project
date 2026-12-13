@@ -13,8 +13,8 @@ _COMMON = {'capability', 'project_id', 'purpose', 'plans', 'plan_id'}
 _CHECKS = {'writer_free', 'reconciled', 'budget_ok', 'stop_reached', 'new_signal'}
 _FIELDS = {
     'inspect': _COMMON,
-    'request': _COMMON | {'intent', 'authorized', 'spec'},
-    'confirm': _COMMON | {'operation_id', 'outcome'},
+    'request': _COMMON | {'intent', 'authorized', 'spec', 'renew'},
+    'confirm': _COMMON | {'operation_id', 'outcome', 'delete_status'},
     'wake': _COMMON | _CHECKS,
 }
 
@@ -69,7 +69,7 @@ def _plan(plan, *, require_id=True):
 def _validate_records(records, project):
     ids = set()
     for purpose, record in records.items():
-        _object(record, 'record', {'target', 'operation_id', 'stage', 'change'})
+        _object(record, 'record', {'target', 'operation_id', 'stage', 'change', 'removed'})
         _text(record.get('operation_id'), 'operation_id')
         change = _choice(record.get('change'), 'change', (*_STATUS, 'reuse'))
         stage = _choice(record.get('stage'), 'stage',
@@ -78,6 +78,8 @@ def _validate_records(records, project):
         _plan(target, require_id=change != 'create' or stage in ('configured', 'verified'))
         if (change == 'reuse' and stage != 'verified') or (change in _STATUS and target['status'] != _STATUS[change]):
             raise ValueError('inconsistent schedule change and target')
+        if 'removed' in record and (record['removed'] is not True or stage != 'verified' or change != 'disable'):
+            raise ValueError('invalid removal receipt')
         if target['project_id'] != project or target['purpose'] != purpose:
             raise ValueError('schedule owner does not match this project and purpose')
         if 'plan_id' in target:
@@ -157,9 +159,21 @@ def _request(records, data, mode, cap):
         if missing:
             return _reply('incomplete', 'Ask only for the missing decisions; do not guess.', missing=missing)
 
-    current, refusal = _lookup(records, data)
-    if refusal:
-        return refusal
+    if prior and prior.get('removed'):
+        # Some hosts remove a completed plan instead of keeping a disabled row.
+        # Do not turn a repeat of the original request into a fresh schedule.
+        if intent != 'enable' or not data.get('renew') or 'plan_id' in data:
+            return _reply('removed', 'Already deleted. A new mandate must explicitly request renewal.')
+        if data.get('plans') is None or any(
+            item['plan_id'] == prior['target']['plan_id'] or
+            (item['project_id']==data['project_id'] and item['purpose']==purpose)
+            for item in data['plans']):
+            return _reply('conflict','Read back the host and reconcile any existing assignment first.')
+        current=None
+    else:
+        current, refusal = _lookup(records, data)
+        if refusal:
+            return refusal
     if intent == 'enable':
         target = dict(project_id=data['project_id'], purpose=purpose, spec=spec, status='enabled')
         change = 'create' if current is None else 'update'
@@ -215,7 +229,23 @@ def _confirm(records, data):
     operation = _text(data.get('operation_id'), 'operation_id')
     if not prior or prior['operation_id'] != operation:
         raise ValueError('unknown or stale operation_id')
-    outcome = _choice(data.get('outcome'), 'outcome', ('suggested', 'configured', 'unknown', 'readback'))
+    outcome = _choice(data.get('outcome'), 'outcome', ('suggested', 'configured', 'unknown', 'readback', 'deleted'))
+    if outcome == 'deleted':
+        if prior['change'] != 'disable':
+            raise ValueError('deletion requires an outstanding disable decision')
+        pinned = prior['target']['plan_id']
+        if (data.get('plan_id') != pinned or data.get('delete_status') != 'deleted'
+                or data.get('capability') != 'available' or data.get('plans') is None
+                or any(plan['plan_id']==pinned or (plan['project_id']==data['project_id']
+                       and plan['purpose']==purpose) for plan in data['plans'])):
+            return _reply('readback_required', 'Check both the deletion receipt and fresh absence.',
+                          activation='unknown')
+        record = dict(prior,stage='verified',removed=True)
+        records[purpose]=record
+        return _reply('verified','Host deletion and absence verified; do not repeat.',
+                      activation='disabled',notify=not prior.get('removed'),**deepcopy(record))
+    if 'delete_status' in data:
+        raise ValueError('delete_status applies only to a deletion receipt')
     if outcome == 'readback':
         current, refusal = _readback(records, data)
         if refusal:
@@ -313,7 +343,7 @@ def evaluate(state: dict, action: str, payload: dict) -> dict:
     if 'plan_id' in payload:
         _text(payload['plan_id'], 'plan_id')
     for key in payload:
-        if (key in _CHECKS or key == 'authorized') and type(payload[key]) is not bool:
+        if (key in _CHECKS or key in ('authorized','renew')) and type(payload[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     if payload.get('plans') is not None:
         if not isinstance(payload['plans'], list):

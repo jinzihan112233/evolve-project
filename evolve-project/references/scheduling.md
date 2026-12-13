@@ -34,6 +34,8 @@ For writes during a run supply its owner via `--run`. Only after the write succe
 
 Send `confirm` with the same `project_id`, `purpose`, returned `operation_id` and actual `outcome`: `suggested`, `configured` (include `plan_id`), `unknown`, or `readback` (include freshly read `plans`). After interruption, look up the original object first. Never repeat an uncertain action. Only exact readback verifies status; report changes once (`notify`). A saved plan is not evidence of a run.
 
+If the native host **deletes** instead of retaining a disabled plan, confirm only a prior `disable` intent using `outcome: deleted`, its exact `plan_id`, `capability: available`, `delete_status: deleted` from the actual host receipt and a fresh complete `plans` list that confirms absence. Absence alone never proves deletion. To start again after confirmed deletion, first obtain a new mandate; supply `renew: true` on a new enable request without the old ID.
+
 ## 4. On a real wake (read only)
 
 Check [recovery](recovery.md), the actual host event and remaining limits. Pass `capability`, both owner fields, `plan_id`, fresh `plans` and verified booleans `writer_free`, `reconciled`, `budget_ok`, `stop_reached`; a watch also needs `new_signal`. Skip duplicates, paused, blocked or stopped work. Never reset limits or double-charge a round. No signal means wait at the original cadence. At the agreed endpoint request `disable` and verify it. For an emergency stop, halt first; check unknown effects later.

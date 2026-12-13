@@ -332,5 +332,33 @@ class DispatchTests(unittest.TestCase):
                 dispatch.evaluate({**self.state, **changes}, 'wake', self.wake)
 
 
+    def test_real_deletion_needs_both_a_matching_receipt_and_full_absence(self):
+        self.enable()
+        op=self.control('disable')
+        params=dict(**self.owner,operation_id=op['operation_id'],outcome='deleted',
+                    plan_id='n1',plans=[],delete_status='deleted',capability='available')
+        saved=deepcopy(self.state)
+        for changes in (dict(plan_id='foreign'),dict(plans=None),dict(plans=[self.plan]),
+                        dict(delete_status='unknown'),dict(capability='unknown')):
+            with self.subTest(changes=changes):
+                result=self.call('confirm',**{**params,**changes})
+                self.assertNotEqual(result.get('activation'),'disabled')
+                self.assertEqual(self.state,saved)
+        confirmed=self.call('confirm',**params)
+        self.assertEqual(confirmed['activation'],'disabled')
+        self.assertTrue(confirmed['notify'])
+        self.assertFalse(self.call('confirm',**params)['notify'])
+        self.assertFalse(self.call('wake',**self.wake)['allowed'])
+        self.assertFalse(self.control('disable',plans=[])['execute'])
+        self.assertFalse(self.call('request',**self.request)['execute'])
+        self.assertEqual(self.call('request',**dict(self.request,renew=True))['host_action'],'create')
+
+    def test_delete_cannot_replace_disable_authorization(self):
+        op=self.call('request',**self.request)
+        params=dict(**self.owner,operation_id=op['operation_id'],outcome='deleted',
+                    plan_id='n1',plans=[],delete_status='deleted',capability='available')
+        with self.assertRaises(ValueError):
+            self.call('confirm',**params)
+
 if __name__ == '__main__':
     unittest.main()
