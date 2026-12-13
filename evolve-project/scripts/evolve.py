@@ -29,8 +29,8 @@ READS = {
     "merge-check",
 }
 FIELDS = {
-    "start": "goal mode rounds seconds constraints legacy_reviewed wake",
-    "resume": "retired reason wake",
+    "start": "goal mode rounds seconds constraints legacy_reviewed wake event_id",
+    "resume": "retired reason",
     "direction": "vision next avoid",
     "idea": "title status reason new_signal",
     "select": "title milestone basis check preserve files before risk level depends probe",
@@ -194,9 +194,16 @@ def mutate(db, s, a, data):
         flow.require(not conflicts, "; ".join(conflicts))
         if check["independent_required"]:
             data["level"] = 4
-    if cmd in ("start", "resume") and "wake" in data:
-        check = dispatch.evaluate(s, "wake", data["wake"])
+    if cmd == "start" and ("wake" in data or "event_id" in data):
+        wake = data.get("wake")
+        check = dispatch.evaluate(s, "wake", wake)
         flow.require(check.get("allowed") is True, "scheduled wake refused; inspect before claiming")
+        event_id = flow.text(data, "event_id")
+        occurrence = journal.digest(journal.canonical([wake["plan_id"], event_id]))
+        seen = s.setdefault("consumed_wakes", {})
+        flow.require(occurrence not in seen, "duplicate host occurrence; skip")
+        seen[occurrence] = journal.now()  # committed atomically with the new run
+        flow.event(s, "wake", plan=wake["plan_id"], occurrence=occurrence)
     if cmd in ("mode", "schedule", "decision", "verify", "delivery", "metrics"):
         if s["run"] and s["run"]["status"] == "running":
             flow.check_owner(s, owner, db.root)
@@ -265,6 +272,10 @@ def execute(a):
     cmd = a.command
     if cmd == "run":
         a.command = cmd = "start"
+    if a.lock or a.unlock or a.auto:
+        flow.require(cmd == "mode", "--lock, --unlock and --auto apply to mode only")
+    if a.task:
+        flow.require(cmd in ("status", "merge-check"), "--task applies to status and merge-check")
     if cmd == "schedule":
         flow.require(
             len(a.params) == 1 and a.params[0] in ("inspect", "request", "confirm", "wake"),

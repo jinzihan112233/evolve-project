@@ -2,7 +2,7 @@
 
 Load for recurring work, schedule changes or a host wake. The helper **never** calls a host, starts a run or grants permission. A means manual continuation. B adds native wakes and keeps A. An ordinary run sets no schedule.
 
-`python -B <skill>/scripts/evolve.py --root <project> schedule <inspect|request|confirm|wake> [--data JSON|@file] [--run ID]`
+`python -B <skill>/scripts/evolve.py --root <project> schedule <inspect|request|confirm|wake> [--data JSON|@file] [--run OWNER]`
 
 ## 1. Check first (read only)
 
@@ -38,4 +38,4 @@ Send `confirm` with the same `project_id`, `purpose`, returned `operation_id` an
 
 Check [recovery](recovery.md), the actual host event and remaining limits. Pass `capability`, both owner fields, `plan_id`, fresh `plans` and verified booleans `writer_free`, `reconciled`, `budget_ok`, `stop_reached`; a watch also needs `new_signal`. Skip duplicates, paused, blocked or stopped work. Never reset limits or double-charge a round. No signal means wait at the original cadence. At the agreed endpoint request `disable` and verify it. For an emergency stop, halt first; check unknown effects later.
 
-Only `allowed: true` permits attempting normal `start` with that same input under `wake`. Recheck under the project lock; the decision is not a reservation. Keep the host event and actual run record as separate evidence.
+Only `allowed: true` permits attempting normal `start` with that same input under `wake` plus a top-level `event_id` from the actual host occurrence (run ID or verified scheduled instant, stable across redelivery). Without one, skip rather than invent a new ID. A consumed occurrence cannot start another batch. Recheck under the project lock; the decision is not a reservation. Keep the host event and actual run record as separate evidence.

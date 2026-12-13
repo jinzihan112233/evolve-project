@@ -138,3 +138,68 @@ class CliTests(unittest.TestCase):
         self.cli("pause", data={"user": True, "reason": "stop at a checkpoint"})
         self.cli("resume", data={"rounds": 3}, rc=2)
         self.assertEqual(self.cli("resume")["limit"], 1)
+
+    def test_duplicate_completed_wake_is_not_a_second_budget(self):
+        project_id = self.cli("status")["project_id"]
+        common = {"purpose": "demo", "project_id": project_id, "capability": "available"}
+        spec = {
+            "session": "thread",
+            "scope": "demo",
+            "budget": "one round",
+            "kind": "finite",
+            "stop": "after one run",
+            "cadence": "weekly",
+            "timezone": "UTC",
+        }
+        operation = self.cli(
+            "schedule",
+            "request",
+            data={**common, "plans": [], "spec": spec, "intent": "enable", "authorized": True},
+        )
+        plan = {
+            "purpose": "demo",
+            "project_id": project_id,
+            "plan_id": "host-id",
+            "spec": spec,
+            "status": "enabled",
+        }
+        self.cli(
+            "schedule",
+            "confirm",
+            data={
+                **common,
+                "plans": [plan],
+                "operation_id": operation["operation_id"],
+                "outcome": "readback",
+            },
+        )
+        wake = {
+            **common,
+            "plans": [plan],
+            "plan_id": "host-id",
+            "writer_free": True,
+            "reconciled": True,
+            "budget_ok": True,
+            "stop_reached": False,
+        }
+        self.assertTrue(self.cli("schedule", "wake", data=wake)["allowed"])
+        self.cli("start", data={"goal": "without an occurrence", "wake": wake}, rc=2)
+        claim = {
+            "goal": "bounded scheduled change",
+            "event_id": "host-run-1",
+            "wake": wake,
+            "rounds": 1,
+        }
+        owner = self.cli("start", data=claim)["owner"]
+        self.cli("end", "--run", owner, data={"reason": "done"})
+        before = self.cli("status")["rev"]
+        self.cli("start", data=claim, rc=2)
+        self.assertEqual(before, self.cli("status")["rev"])
+        self.cli("mode", "schedule.preference", "A")
+        self.cli("start", data={**claim, "event_id": "host-run-2"}, rc=2)
+
+    def test_unknown_flags_and_wrong_dimensions_are_not_ignored(self):
+        self.cli("start", "--lock", "--goal", "not saved", rc=2)
+        self.cli("start", "--task", "not for start", "--goal", "not saved", rc=2)
+        self.cli("start", "--goal", "not saved", data={"event_id": "stray"}, rc=2)
+        self.assertEqual(self.cli("status")["rev"], 0)
