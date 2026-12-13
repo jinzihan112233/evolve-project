@@ -1,0 +1,11 @@
+.evolve/
+.scratch/
+__pycache__/
+*.py[cod]
+.venv/
+/dist/
+/build/
+.coverage
+.pytest_cache/
+.DS_Store
+Thumbs.db
