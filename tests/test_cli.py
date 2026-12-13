@@ -317,3 +317,55 @@ class CliTests(unittest.TestCase):
             rc=2,
         )
         self.assertIn(ids[-1], self.cli("status")["stale_tasks"])
+
+    def test_static_scan_recognizes_bundled_fixture_categories_without_execution(self):
+        for fixture, kind in [("desktop", "desktop"), ("web", "web"), ("handover", "tool")]:
+            with self.subTest(fixture=fixture):
+                src = Path(__file__).resolve().parent / "fixtures" / fixture
+                self.root = src
+                result = self.cli("scan")["profile"]
+                self.assertEqual(result["project_type"], kind)
+                self.assertTrue(result["has_tests"])
+                self.assertFalse((src / ".evolve").exists())
+
+    def test_explicit_milestone_beats_unlocked_preference_after_resume(self):
+        self.cli("mode", "run.goal", "single")
+        r = self.cli("start", "--goal", "higher risk", data={"mode": "milestone"})
+        self.cli("pause", "--run", r["owner"], data={"reason": "brief pause"})
+        r = self.cli("resume")
+        self.assertEqual(self.cli("status")["run"]["mode"], "milestone")
+        t = self.cli(
+            "select",
+            "--run",
+            r["owner"],
+            data=dict(
+                title="milestone",
+                basis="test",
+                check="one",
+                preserve="two",
+                files=["config"],
+                before="three",
+            ),
+        )
+        self.assertEqual(t["level"], 4)
+        self.cli(
+            "finish",
+            "--run",
+            r["owner"],
+            data=dict(outcome="verified", evidence="x", spec="y", standards="z"),
+            rc=2,
+        )
+
+    def test_t22_unknown_usage_and_expired_lease(self):
+        r = self.cli("start", "--goal", "count what is known")
+        self.assertNotIn("metrics", self.cli("status")["run"])
+        self.cli("metrics", "--run", r["owner"], data={"agent_runs": 2, "seconds": 5.25})
+        self.assertEqual(self.cli("status")["run"]["metrics"], {"agent_runs": 2, "seconds": 5.25})
+        self.cli("metrics", "--run", r["owner"], data={"tokens": -1}, rc=2)
+        self.cli("metrics", "--run", r["owner"], data={"tokens": 2.3}, rc=2)
+        self.cli("metrics", "--run", r["owner"], data={"seconds": 1}, rc=2)
+        self.cli("end", "--run", r["owner"], data={"reason": "done"})
+        self.cli("start", "--goal", "new run")
+        prev = [r for r in self.cli("history")["events"] if r["event"] == "previous"][0]
+        self.assertEqual(prev["metrics"]["seconds"], 5.25)
+        self.assertNotIn("tokens", prev["metrics"])

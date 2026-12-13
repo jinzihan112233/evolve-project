@@ -13,8 +13,11 @@ Caller-supplied explicit/temporary settings are scoped choices, never grants.
 """
 
 import json
+import os
+import re
 import stat
 from copy import deepcopy
+from itertools import islice
 from pathlib import Path
 
 
@@ -175,8 +178,38 @@ def _linked(info):
     return stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
 
 
+def _entry_hints(root):
+    """Shallow, bounded reads for a small project without a package manifest."""
+    entries = []
+    tests = False
+    try:
+        with os.scandir(root) as listing:
+            for f in islice(listing, 256):
+                if not f.is_file(follow_symlinks=False):
+                    continue
+                if re.search(r"(?:^test[_.]|[_.]test\.|_test\.)", f.name):
+                    tests = True
+                elif f.name.endswith('.py'):
+                    entries.append(f.name)
+    except OSError:
+        return [], False
+    hints = []
+    for name in sorted(entries, key=lambda n: (n not in ('app.py','main.py','cli.py'), n))[:8]:
+        path = root / name
+        try:
+            if _linked(path.lstat()):
+                continue
+            with path.open('rb') as f:
+                blob = f.read(8192)
+        except OSError:
+            continue
+        imports = re.findall(rb'(?m)^(?:from|import) +(tkinter|PySide[26]|PyQt[56]|wx|argparse|click|typer)\b', blob)
+        hints.extend(i.decode('ascii') for i in imports)
+    return sorted(set(hints)), tests
+
+
 def profile(root: Path) -> dict:
-    """Inspect fixed root markers; parse package.json only up to 64 KiB.
+    """Inspect shallow root markers, bounded Python import hints and up to 64 KiB of package.json.
 
     No recursive search, parent discovery, Git or product commands. Hints never
     assert task risk, a clean worktree, host capabilities or successful checks.
@@ -221,7 +254,12 @@ def profile(root: Path) -> dict:
             if isinstance(package.get(section), dict) for dep in package[section]}
     frameworks = deps & {"electron", "@tauri-apps/api", "react", "vue", "next", "svelte", "vite", "@angular/core"}
     evidence.extend(sorted(frameworks))
-    if markers & {"src-tauri", "electron"} or frameworks & {"electron", "@tauri-apps/api"}:
+    hints, loose_tests = _entry_hints(root)
+    evidence.extend('python:'+hint for hint in hints)
+    if loose_tests:
+        evidence.append('root test file')
+    gui = set(hints) - {'argparse','click','typer'}
+    if gui or markers & {"src-tauri", "electron"} or frameworks & {"electron", "@tauri-apps/api"}:
         kind = "desktop"
     elif "SKILL.md" in markers:
         kind = "skill"
@@ -229,7 +267,7 @@ def profile(root: Path) -> dict:
         kind = "web"
     elif "benchmarks" in markers:
         kind = "algorithm"
-    elif "package.json" in markers or not markers.isdisjoint(_TOOL_MARKERS):
+    elif hints or "package.json" in markers or not markers.isdisjoint(_TOOL_MARKERS):
         kind = "tool"
     else:
         kind = "unknown"
@@ -246,7 +284,7 @@ def profile(root: Path) -> dict:
         complexity = "small" if len(markers - {".git", "README.md"}) <= 2 else "normal"
     return {
         "project_type": kind, "complexity": complexity, "evidence": evidence,
-        "has_git": ".git" in markers, "has_tests": bool(markers & {"tests", "test"} or "package.json:scripts.test" in evidence),
+        "has_git": ".git" in markers, "has_tests": bool(loose_tests or markers & {"tests", "test"} or "package.json:scripts.test" in evidence),
         "verification_hint": _HINTS[kind], "unverified": unverified,
     }
 

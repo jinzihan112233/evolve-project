@@ -94,7 +94,10 @@ def snapshot(root, names):
     for name in names:
         if not isinstance(name, str) or not name.strip() or PureWindowsPath(name).anchor:
             raise ValueError("scope needs relative files")
-        parts = name.replace("\\", "/").split("/")
+        normalized = name.replace("\\", "/")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
+        parts = normalized.split("/")
         path = root
         for part in parts:
             if (
@@ -123,7 +126,16 @@ def snapshot(root, names):
 def drift(root, before):
     if not before:
         return []
-    return [p for p, s in snapshot(root, list(before)).items() if before[p] != s]
+    changed = []
+    for path, expected in before.items():
+        try:
+            if snapshot(root, [path])[path] != expected:
+                changed.append(path)
+        except (ValueError, OSError, KeyError):
+            # A former file becoming a directory, link, or unreadable is drift,
+            # not a reason to read its new contents or block unrelated work.
+            changed.append(path)
+    return changed
 
 
 def _replace(path, contents):

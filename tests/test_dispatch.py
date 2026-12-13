@@ -360,5 +360,22 @@ class DispatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call('confirm',**params)
 
+    def test_proposed_reschedule_cannot_prevent_stopping_verified_original(self):
+        self.enable()
+        changed = dict(self.plan['spec'], cadence='Friday')
+        update = self.control('enable',spec=changed,capability='suggest_only')
+        self.confirm(update,'suggested')
+        self.assertEqual(self.confirm(update,plans=[self.plan])['decision'],'mismatch')
+        self.state['config']['values']['schedule.preference']='A'
+        for invalid in [dict(authorized=False),dict(plan_id='another'),dict(plans=[]),dict(plans=None)]:
+            self.assertFalse(self.control('disable',**invalid)['execute'])
+        stopped=self.control('disable')
+        self.assertTrue(stopped['execute'])
+        self.assertEqual(stopped['target'],dict(self.plan,status='disabled'))
+        self.assertFalse(self.control('disable')['execute'])
+        with self.assertRaises(ValueError):
+            self.confirm(update,plans=[self.plan])
+        self.assertEqual(self.confirm(stopped,plans=[stopped['target']])['activation'],'disabled')
+
 if __name__ == '__main__':
     unittest.main()

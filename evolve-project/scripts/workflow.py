@@ -78,7 +78,15 @@ def _new_run(db, s, data):
         "current": None,
     }
     if old:
-        event(s, "previous", id=old["id"], goal=old["goal"], reason=old["reason"], used=old["used"])
+        event(
+            s,
+            "previous",
+            id=old["id"],
+            goal=old["goal"],
+            reason=old["reason"],
+            used=old["used"],
+            metrics=old.get("metrics", {}),
+        )
     s["run"] = r
     return r
 
@@ -100,8 +108,6 @@ def _claim(db, s, cmd, data):
     changed_head = r["head"] != db.head
     if t and (changed or changed_head):
         t["reconcile"] = True
-    if s["config"].get("values", {}).get("run.goal") == "single":
-        r.update(limit=1, mode="single")
     r.update(status="running", owner=uuid.uuid4().hex)
     r.pop("closed", None)
     r.pop("reason", None)
@@ -112,6 +118,7 @@ def _claim(db, s, cmd, data):
         used=r["used"],
         limit=r["limit"],
         deadline=r["deadline"],
+        expired=bool(r["deadline"] and time.time() >= r["deadline"]),
         changed=changed,
         head_changed=changed_head,
         pending=pending(s),
