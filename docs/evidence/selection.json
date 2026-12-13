@@ -1,0 +1,165 @@
+{
+  "scope": "One bounded, solo, read-only decision. No delivery or formal acceptance.",
+  "decision": {
+    "decision": "Default to local offline analysis with no follow-up questions or external writes. Never fill an evidence gap with assumed consent.",
+    "best_case_for_process": "Interviews can clarify actual work and adoption, dependency tickets can coordinate teams across sessions, and a PR can expose a real change for review.",
+    "why_not_mandatory": "None of those rituals itself checks exact rows or detects an omitted change. Compulsory use would add confirmation, writes or additional actors to a static decision, without a change to publish.",
+    "reopen": "Seek permission for observed user trials to assess actual omissions. Consider ticketing only for authorized multi-session delivery and a PR only for a real authorized change. Keep blocked conclusions unverified.",
+    "exception": "The separately requested public skill lookup used generic terms and public author documentation; no project contents were submitted."
+  },
+  "frozen_before_matching": true,
+  "models": [
+    {
+      "id": "H1",
+      "claim": "An explicit state filter with intersection semantics removes manual discards in both scopes without changing old listings.",
+      "decision_rule": "No omissions, no extra rows, no old behavior regressions and fewer manual discards in each scope. Reject on one violation.",
+      "baseline": "Hand-modeled full and exact-owner listing; no product process was started.",
+      "comparison": "Optional --status open|done vs no selector, implicit open, whole-line text search and union.",
+      "observed": {
+        "cases": 15,
+        "matched": 15,
+        "manual_discards_before_after": {
+          "team-open": [
+            3,
+            0
+          ],
+          "one-open": [
+            2,
+            0
+          ]
+        },
+        "missed_targets": 0,
+        "old_calls_checked": 4,
+        "implicit_open_regressions": 2,
+        "title_collision_false_positives": 1,
+        "union_extra_personal_rows": 4,
+        "invalid_choice_exit": 2
+      },
+      "verdict": "Advance opt-in filtering to a future trial only. Preserve the full default. A shorter --open is still plausible; neither name preference nor real error reduction was measured."
+    },
+    {
+      "id": "H2",
+      "claim": "New identifiers alone suffice for repeated full-ledger reconciliation. This is an inference, not a reported request.",
+      "decision_rule": "One missed, spurious or unsafe clearance rejects the shortcut. Use separate unfiltered snapshot pairs and hand-labeled outcomes.",
+      "comparison": "New keys vs full row comparison by unique key with a separate missing list. Both must abstain for duplicate keys or an absent baseline.",
+      "observed": {
+        "comparable_pairs": 8,
+        "new_keys_exact": 3,
+        "new_keys_failed": [
+          "status-only",
+          "transfer-only",
+          "title-only",
+          "removed",
+          "mixed"
+        ],
+        "content_exact": 8,
+        "extra_guard_cases": 2,
+        "guard_failures": {
+          "new-keys": [],
+          "content": []
+        }
+      },
+      "counterexample": "A record changes from open to done while its key remains unchanged. New keys report no work. The content control flags it.",
+      "verdict": "Reject the shortcut for full reconciliation. Reopen only under verified append-only semantics. Keep the full ledger; defer a comparator pending stable identifiers, demand, baseline availability and a removal display contract."
+    }
+  ],
+  "fit": {
+    "version": "1.3.2",
+    "gate": "A full match must be available as written, authorized, triggered, useful beyond the direct path and have the right output. A partial match has topical overlap only. Blocked workflows are unavailable for this job.",
+    "by_fit": {
+      "complete": [],
+      "partial": [
+        "prototype",
+        "pr"
+      ],
+      "unavailable": [
+        "ask-matt",
+        "tdd",
+        "grill-me",
+        "grilling",
+        "grill-with-docs",
+        "to-spec",
+        "to-tickets",
+        "research",
+        "code-review",
+        "domain-modeling",
+        "wizard"
+      ]
+    },
+    "invoked": [],
+    "conditional_example": "For an authorized request to draft an existing PR body, pr could match the writing task exactly. That is not this task or a grant to publish."
+  },
+  "optional_candidate": {
+    "name": "cli-design",
+    "publisher": "kergoth/dotfiles",
+    "status": "Optional future pre-implementation review only; not installed in the inspected environment, not invoked or runtime-verified.",
+    "sources": [
+      {
+        "url": "https://github.com/kergoth/dotfiles/blob/main/home/dot_agents/skills/cli-design/SKILL.md",
+        "sections": [
+          "Foundations",
+          "Help Text",
+          "Output",
+          "Errors",
+          "Arguments and Flags",
+          "Interactivity",
+          "Future-proofing"
+        ],
+        "basis": "Publisher-maintained skill description and checklist."
+      },
+      {
+        "url": "https://github.com/kergoth/dotfiles/blob/main/home/dot_agents/skills/cli-design/references/cli-guidelines.md",
+        "sections": [
+          "The Basics",
+          "Help",
+          "Output",
+          "Errors",
+          "Arguments and Flags",
+          "Interactivity",
+          "Future-proofing"
+        ],
+        "basis": "Reference supplied alongside the same skill. Branch links may change."
+      }
+    ],
+    "fit": "Reviews an existing CLI before an additive change. Test that an absent flag does not alter data, an empty match remains silent success, misuse has nonzero status and diagnostics only on stderr, and automation cannot stall on prompts.",
+    "added_value": "Provides a focused design review of stream, failure, compatibility and non-interactive contracts before writing code. It does not prove demand or replace behavioral tests.",
+    "constraints": "Design review only. This checklist allows reasoned exceptions. Do not add new output modes, prompts, log files or messages on empty matches to satisfy generic advice. No interview, publication or new runtime dependency is prescribed for a review.",
+    "costs": {
+      "setup": "Separate approval, provenance and revision review, local skill registration and compatibility check. None performed.",
+      "operation": "Reading and review time, context for the checklist or longer reference, and future version maintenance. No fee or timing estimate asserted."
+    },
+    "permissions": "Public descriptions were read only. A later installation needs explicit consent and a scoped local write. A design review needs only a sanitized contract, not live data or tracker access.",
+    "alternative": "No install: keep hand-written expected rows and a matrix of options, stdout, stderr, exit status and non-interaction. Re-run the isolated model, and test the real entry point only after separate authorization.",
+    "downloaded": false,
+    "installed": false,
+    "invoked": false,
+    "required": false,
+    "local_check": {
+      "host_listed": false,
+      "manifests_checked": 144,
+      "name_hits": 0,
+      "checked_utc": "2026-12-13T20:35:43.972652+00:00",
+      "limit": "Session and inspected skill roots only; not a machine-wide guarantee."
+    }
+  },
+  "verification": {
+    "method": "Single analyst, disjoint synthetic examples, expected results written before the disposable models, no external evaluator. Exact replay matched.",
+    "python": "3.14.7",
+    "fixture_file_count": 5,
+    "paths_bytes_mtimes_unchanged": true,
+    "parent_index_and_ref_unchanged": true,
+    "existing_line_endings_preserved": true,
+    "product_executed": false,
+    "product_tests_executed": false,
+    "independent_acceptance": false,
+    "user_acceptance": false,
+    "project_writes": 0,
+    "delegations": 0,
+    "external_writes": 0,
+    "interviews": 0,
+    "tickets": 0,
+    "pull_requests": 0,
+    "integrated": false,
+    "released": false
+  }
+}

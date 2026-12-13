@@ -1,0 +1,74 @@
+[
+  {
+    "sample": "py314",
+    "count": 96,
+    "duration_s": 20.599,
+    "success": true
+  },
+  {
+    "sample": "py312",
+    "count": 96,
+    "duration_s": 15.644,
+    "success": true
+  },
+  {
+    "sample": "1",
+    "count": 42,
+    "duration_s": 3.019,
+    "success": true
+  },
+  {
+    "sample": "2",
+    "count": 42,
+    "duration_s": 3.142,
+    "success": true
+  },
+  {
+    "sample": "3",
+    "count": 42,
+    "duration_s": 3.032,
+    "success": true
+  },
+  {
+    "sample": "4",
+    "count": 42,
+    "duration_s": 3.093,
+    "success": true
+  },
+  {
+    "sample": "5",
+    "count": 42,
+    "duration_s": 3.022,
+    "success": true
+  },
+  {
+    "sample": "6",
+    "count": 42,
+    "duration_s": 3.013,
+    "success": true
+  },
+  {
+    "sample": "7",
+    "count": 42,
+    "duration_s": 3.065,
+    "success": true
+  },
+  {
+    "sample": "8",
+    "count": 42,
+    "duration_s": 3.147,
+    "success": true
+  },
+  {
+    "sample": "9",
+    "count": 42,
+    "duration_s": 3.04,
+    "success": true
+  },
+  {
+    "sample": "10",
+    "count": 42,
+    "duration_s": 3.045,
+    "success": true
+  }
+]

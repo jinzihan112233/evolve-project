@@ -1,0 +1,47 @@
+{
+  "discovery": {
+    "status": "PASS",
+    "path": ".agents/skills/evolve-project/SKILL.md",
+    "scope": "repo",
+    "enabled": true,
+    "codex_version": "0.174.0",
+    "skill": "evolve-project",
+    "method": "skills/list",
+    "archive_sha256": "b33a62830a20297538a5c515d1102dc82ddcaa1435c51d64642a060ed7690298",
+    "skill_md_sha256": "7315785fb256aebd1b4740bca7d288e29b41452d3fc4bf7bf502703da090c7ac"
+  },
+  "native_wake": {
+    "created_utc": "2026-12-13T19:42:07.278000+00:00",
+    "delivered_utc": "2026-12-13T19:47:06.410Z",
+    "activation": "enabled",
+    "duplicate_requested": "reuse",
+    "consumed_events": 1,
+    "receipt_sample_sha256": "d01f2a0da199c659fd6c5381fff04eb34872e3d750e1efc81738409e4de66fc6",
+    "end_readback": "verified",
+    "end_status": "disabled",
+    "removed": true,
+    "scope": "One real local heartbeat on a disposable fixture. No published host identifier or live schedule."
+  },
+  "fresh_session": {
+    "charged": 2,
+    "limit": 2,
+    "status": "done",
+    "history": [
+      "start",
+      "direction",
+      "selected",
+      "verified",
+      "accepted",
+      "direction",
+      "selected",
+      "paused",
+      "resume",
+      "verified",
+      "direction",
+      "done"
+    ],
+    "unit_cases": 14,
+    "preserved_operator_note": true,
+    "changed_readme_comment_preserved": true
+  }
+}

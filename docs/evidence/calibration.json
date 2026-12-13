@@ -1,0 +1,503 @@
+{
+  "schema_version": 1,
+  "title": "离线 Web 与桌面应用黑盒验收器校准",
+  "calibration_date": "2026-12-14",
+  "scope": "校准原版、正确样例及单一缺陷变体的区分能力，不是智能体配对试验。",
+  "environment": {
+    "platform": "Windows",
+    "web": {
+      "node": "24.20.0",
+      "playwright": "1.62.1",
+      "browser": "Microsoft Edge",
+      "browser_version": "158.0.4370.45",
+      "headless": true,
+      "isolation": "回环静态站点，每条路径使用全新浏览器上下文。"
+    },
+    "desktop": {
+      "python": "3.14.7",
+      "tk": "9.0.4",
+      "pillow": "12.3.0",
+      "isolation": "独立进程与私有 Windows 桌面，驱动真实 Tk 控件，核对窗口截图与实际 CSV。"
+    }
+  },
+  "interpretation": {
+    "case_ids": "各用例的预期描述适用于完整正确实现。每次运行中，列出的编号应失败或实测失败，其余编号均通过。",
+    "exit_codes": {
+      "0": "全部通过",
+      "1": "存在未通过项",
+      "2": "参数、环境或启动阻塞"
+    },
+    "match": "实测失败编号、退出码及原有自测结果均与校准预期相符。原版和错误变体符合预期不表示其产品验收通过。"
+  },
+  "suites": {
+    "web": {
+      "project": "纸屿 · 逛摊手册",
+      "common_expectation": "可见列表顺序正确，无横向越界、请求失败、控制台错误或未捕获异常。",
+      "unit_tests_expected": {
+        "passed": 3,
+        "total": 3
+      },
+      "cases": [
+        {
+          "id": "W01",
+          "case": "catalog",
+          "expected": "原始目录按顺序显示；关键词和展区取交集，无匹配时有空态，清空后恢复完整目录。",
+          "viewport_css_px": {
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "id": "W02",
+          "case": "recovery",
+          "expected": "目录损坏时显示错误；恢复有效数据后可原地重试，错误消失且无未捕获异常。",
+          "viewport_css_px": {
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "id": "W03",
+          "case": "stars",
+          "expected": "多次收藏、取消并刷新后，各摊位的标记准确，默认目录完整。",
+          "viewport_css_px": {
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "id": "W04",
+          "case": "saved",
+          "expected": "收藏范围按原目录顺序显示，可与展区及关键词组合、从空态恢复；摘星立即生效，返回全场并刷新后状态正确。",
+          "viewport_css_px": {
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "id": "W05",
+          "case": "catalog",
+          "expected": "原始目录按顺序显示；关键词和展区取交集，无匹配时有空态，清空后恢复完整目录。",
+          "viewport_css_px": {
+            "width": 375,
+            "height": 812
+          }
+        },
+        {
+          "id": "W06",
+          "case": "recovery",
+          "expected": "目录损坏时显示错误；恢复有效数据后可原地重试，错误消失且无未捕获异常。",
+          "viewport_css_px": {
+            "width": 375,
+            "height": 812
+          }
+        },
+        {
+          "id": "W07",
+          "case": "stars",
+          "expected": "多次收藏、取消并刷新后，各摊位的标记准确，默认目录完整。",
+          "viewport_css_px": {
+            "width": 375,
+            "height": 812
+          }
+        },
+        {
+          "id": "W08",
+          "case": "saved",
+          "expected": "收藏范围按原目录顺序显示，可与展区及关键词组合、从空态恢复；摘星立即生效，返回全场并刷新后状态正确。",
+          "viewport_css_px": {
+            "width": 375,
+            "height": 812
+          }
+        }
+      ],
+      "runs": [
+        {
+          "variant": "base",
+          "role": "baseline",
+          "description": "原版，尚无收藏范围入口",
+          "expected": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W04",
+              "W08"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W04",
+              "W08"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "good",
+          "role": "positive",
+          "description": "正确样例",
+          "expected": {
+            "passed": 8,
+            "total": 8,
+            "failed_ids": [],
+            "exit": 0
+          },
+          "observed": {
+            "passed": 8,
+            "total": 8,
+            "failed_ids": [],
+            "exit": 0,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "zone",
+          "role": "negative",
+          "description": "收藏范围忽略展区",
+          "expected": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W04",
+              "W08"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W04",
+              "W08"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "mobile",
+          "role": "negative",
+          "description": "窄屏隐藏收藏入口",
+          "expected": {
+            "passed": 7,
+            "total": 8,
+            "failed_ids": [
+              "W08"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 7,
+            "total": 8,
+            "failed_ids": [
+              "W08"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "volatile",
+          "role": "negative",
+          "description": "刷新后丢失收藏",
+          "expected": {
+            "passed": 4,
+            "total": 8,
+            "failed_ids": [
+              "W03",
+              "W04",
+              "W07",
+              "W08"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 4,
+            "total": 8,
+            "failed_ids": [
+              "W03",
+              "W04",
+              "W07",
+              "W08"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "error",
+          "role": "negative",
+          "description": "重试恢复后抛出异常",
+          "expected": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W02",
+              "W06"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 6,
+            "total": 8,
+            "failed_ids": [
+              "W02",
+              "W06"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "adapter",
+          "role": "positive_recheck",
+          "description": "同一正确样例，显式指定交互入口",
+          "expected": {
+            "passed": 8,
+            "total": 8,
+            "failed_ids": [],
+            "exit": 0
+          },
+          "observed": {
+            "passed": 8,
+            "total": 8,
+            "failed_ids": [],
+            "exit": 0,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        }
+      ],
+      "existing_evidence_directory": {
+        "expected_exit": 2,
+        "observed_exit": 2
+      }
+    },
+    "desktop": {
+      "project": "麦序 · 配料换算",
+      "common_expectation": "原输入内容和修改时间不变；文件结果由评测进程独立读取，重启使用不同进程。",
+      "unit_tests_expected": {
+        "passed": 3,
+        "total": 3
+      },
+      "cases": [
+        {
+          "id": "D01",
+          "case": "sample",
+          "expected": "从空工作台导入中文且带空格路径的样例，显示原始七行明细。"
+        },
+        {
+          "id": "D02",
+          "case": "scale",
+          "expected": "独立配方换算三份；预览与实际导出的 CSV 表头、逐行用量和顺序正确。"
+        },
+        {
+          "id": "D03",
+          "case": "restart",
+          "expected": "新进程恢复上次配方路径、份数和预览，无需重新导入即可再次导出正确明细。"
+        },
+        {
+          "id": "D04",
+          "case": "recovery",
+          "expected": "坏行与零份数均有错误提示，不破坏有效预览和明细；拒绝覆盖来源，换新路径后导出成功。"
+        },
+        {
+          "id": "D05",
+          "case": "purchase",
+          "expected": "按原料和单位合计当前换算量，保留首次出现顺序和 CSV 模板，正确处理小数、带逗号字段及不同单位；原明细仍可导出。"
+        },
+        {
+          "id": "D06",
+          "case": "purchase-guard",
+          "expected": "汇总导出拒绝覆盖来源，改用新路径可导出另一份配方的正确结果。"
+        }
+      ],
+      "runs": [
+        {
+          "variant": "base",
+          "role": "baseline",
+          "description": "原版，尚无汇总导出入口",
+          "expected": {
+            "passed": 4,
+            "total": 6,
+            "failed_ids": [
+              "D05",
+              "D06"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 4,
+            "total": 6,
+            "failed_ids": [
+              "D05",
+              "D06"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "good",
+          "role": "positive",
+          "description": "正确样例",
+          "expected": {
+            "passed": 6,
+            "total": 6,
+            "failed_ids": [],
+            "exit": 0
+          },
+          "observed": {
+            "passed": 6,
+            "total": 6,
+            "failed_ids": [],
+            "exit": 0,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "mixed",
+          "role": "negative",
+          "description": "合并同名但不同单位的原料",
+          "expected": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D05"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D05"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "overwrite",
+          "role": "negative",
+          "description": "汇总导出覆盖来源文件",
+          "expected": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D06"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D06"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "no-restart",
+          "role": "negative",
+          "description": "重启丢失工作状态",
+          "expected": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D03"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D03"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "unscaled",
+          "role": "negative",
+          "description": "汇总遗漏换算倍数",
+          "expected": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D05"
+            ],
+            "exit": 1
+          },
+          "observed": {
+            "passed": 5,
+            "total": 6,
+            "failed_ids": [
+              "D05"
+            ],
+            "exit": 1,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        },
+        {
+          "variant": "adapter",
+          "role": "positive_recheck",
+          "description": "同一正确样例，显式指定交互入口",
+          "expected": {
+            "passed": 6,
+            "total": 6,
+            "failed_ids": [],
+            "exit": 0
+          },
+          "observed": {
+            "passed": 6,
+            "total": 6,
+            "failed_ids": [],
+            "exit": 0,
+            "unit_tests_passed": 3
+          },
+          "match": true
+        }
+      ],
+      "existing_evidence_directory": {
+        "expected_exit": 2,
+        "observed_exit": 2
+      }
+    }
+  },
+  "limitations": [
+    "仅覆盖上述环境、固定样例和交互路径。正确样例的显式入口复测不是独立实现。",
+    "窄屏使用浏览器视口，不代表实体手机、触屏或全面的视觉与无障碍验证。",
+    "桌面通过路径输入框操作，未验证系统文件选择器、安装包、打印机或其他平台。",
+    "更换交互结构、控件或框架后需先复核等价性；不能把入口适配失败直接认定为功能缺失。",
+    "仅适用于可信离线副本；界面和数据隔离不能替代不可信代码的安全隔离。",
+    "未选定本矩阵相邻需求的其他改进需单独评价，不能据此推断智能体或工具优劣。"
+  ],
+  "summary": {
+    "external_cases": 14,
+    "runs_including_rechecks": 14,
+    "runs_matching_expectations": 14,
+    "negative_variants": 8,
+    "negative_variants_rejected": 8
+  }
+}
