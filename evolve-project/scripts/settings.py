@@ -444,7 +444,7 @@ def _route_features(facts, effective, capabilities, workflow):
         verified.add("independent_acceptance")
     if facts.get("direction_change"):
         required.add("adversarial_review")
-    if facts.get("ui_change"):
+    if facts.get("ui_change") and facts.get("project_type", "unknown") in ("web", "unknown"):
         required.add("browser_verification")
     needed = required.union(facts.get("needed_features", []))
     if facts.get("repeated_failures") or effective["run.goal"] == "milestone":

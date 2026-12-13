@@ -103,6 +103,8 @@ def _claim(db, s, cmd, data):
     if s["config"].get("values", {}).get("run.goal") == "single":
         r.update(limit=1, mode="single")
     r.update(status="running", owner=uuid.uuid4().hex)
+    r.pop("closed", None)
+    r.pop("reason", None)
     event(s, cmd, id=r["id"])
     return dict(
         owner=r["owner"],
@@ -182,20 +184,33 @@ def needs_independent(s, t):
 
 
 def ready(db, s, t):
-    return (
-        eligible(t)
-        and t.get("workspace") == str(db.root)
-        and (not needs_independent(s, t) or t.get("independent"))
-        and not drift(db.root, t["snapshot"])
-    )
+    """A pass is about a specific integration, not just the last file changed.
+
+    A child can legitimately evolve a parent file. Compare its final digest
+    while still checking every inherited input not superseded by the child.
+    """
+    stack = [t]
+    seen = set()
+    expected = {}
+    while stack:
+        item = stack.pop()
+        if item["id"] in seen:
+            continue
+        seen.add(item["id"])
+        if (
+            not eligible(item)
+            or item.get("workspace") != str(db.root)
+            or (needs_independent(s, item) and not item.get("independent"))
+        ):
+            return False
+        for name, value in item["snapshot"].items():
+            expected.setdefault(name, value)
+        stack.extend(s["tasks"][dep] for dep in item["depends"])
+    return not drift(db.root, expected)
 
 
 def stale_tasks(db, s):
-    return [
-        k
-        for k, v in s["tasks"].items()
-        if v["acceptance"] == "pending" and eligible(v) and not ready(db, s, v)
-    ]
+    return [k for k, v in s["tasks"].items() if eligible(v) and not ready(db, s, v)]
 
 
 def _checkpoint(db, s, t, data):
@@ -353,14 +368,31 @@ def _idea(s, data):
         status in ("opportunity", "idea", "backlog", "deferred", "rejected", "disproved", "done"),
         "bad idea status",
     )
+    # Keep stable terms for the same user situation and intended outcome. A
+    # renamed heading must not silently revive a rejected opportunity.
+    identity = {}
+    if "scenario" in data or "outcome" in data:
+        identity = {k: " ".join(text(data, k).casefold().split()) for k in ("scenario", "outcome")}
     key = " ".join(title.casefold().split())
-    old = next((v for v in s["ideas"] if v["key"] == key), None)
+    old = next(
+        (
+            v
+            for v in s["ideas"]
+            if v["key"] == key or (identity and all(v.get(k) == value for k, value in identity.items()))
+        ),
+        None,
+    )
     if not old:
         old = dict(key=key, title=title)
         s["ideas"].append(old)
     elif old["status"] in ("rejected", "disproved", "deferred", "done") and old["status"] != status:
         old["new_signal"] = text(data, "new_signal")
-    old.update(status=status, reason=text(data, "reason"), updated=now())
+    if identity and "scenario" in old:
+        require(
+            all(old.get(k) == v for k, v in identity.items()),
+            "reuse the original outcome or choose a distinct title",
+        )
+    old.update(status=status, reason=text(data, "reason"), updated=now(), **identity)
     return old
 
 

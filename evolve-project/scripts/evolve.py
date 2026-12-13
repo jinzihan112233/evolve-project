@@ -32,7 +32,7 @@ FIELDS = {
     "start": "goal mode rounds seconds constraints legacy_reviewed wake event_id",
     "resume": "retired reason",
     "direction": "vision next avoid",
-    "idea": "title status reason new_signal",
+    "idea": "title status reason new_signal scenario outcome",
     "select": "title milestone basis check preserve files before risk level depends probe",
     "checkpoint": "note before add_files reconciled",
     "retry": "reason",
@@ -114,11 +114,12 @@ def readonly(db, s, a, data):
             "actions": s["operations"],
             "tasks": [
                 {
-                    k: t[k]
+                    k: t.get(k)
                     for k in (
                         "id",
                         "title",
                         "depends",
+                        "invalidated_by",
                         "technical",
                         "acceptance",
                         "integrated",
