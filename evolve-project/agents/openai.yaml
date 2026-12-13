@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evolve Project"
+  short_description: "Choose, build and verify the next useful change"
+  default_prompt: "Use $evolve-project to improve this existing project autonomously, verify each outcome and report progress at meaningful milestones."

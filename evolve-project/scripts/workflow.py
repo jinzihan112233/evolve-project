@@ -195,19 +195,41 @@ def _checkpoint(db, s, t, data):
     }
 
 
+def _proof(t, data):
+    require(not t.get("invalidated_by"), "revalidate dependencies first")
+    require(t["acceptance"] == "pending", "replan a rejected task")
+    require(t.get("before"), "missing independent baseline")
+    t["review"] = {k: text(data, k) for k in ("spec", "standards")}
+    if t["level"] == 4 or "independent" in data:
+        t["independent"] = text(data, "independent")
+
+
+def verify_later(db, s, data):
+    """Accept late evidence only for the exact archived implementation, never a different revision."""
+    task = s["tasks"][text(data, "task")]
+    require(task["technical"] == "unverified", "only awaiting evidence can be rechecked")
+    require(
+        task.get("workspace") == str(db.root)
+        and task.get("last_head") == db.head
+        and not drift(db.root, task["snapshot"]),
+        "implementation changed; replan on a fresh baseline",
+    )
+    _proof(task, data)
+    task["prior_evidence"] = task["evidence"]
+    task.update(technical="verified", evidence=text(data, "evidence"), rechecked=now())
+    event(s, "verified_later", task=task["id"])
+    return {"task": task["id"], "technical": task["technical"], "acceptance": task["acceptance"]}
+
+
 def _finish(db, s, r, t, data):
     result = text(data, "outcome")
     require(result in ("verified", "failed", "unverified", "disproved", "deferred"), "invalid outcome")
     require(not t.get("reconcile"), "reconcile changed files and checkpoint before continuing")
     t["evidence"] = text(data, "evidence")
     if result == "verified":
-        require(not t.get("invalidated_by"), "revalidate dependencies first")
-        require(t.get("before"), "missing independent baseline")
-        t["review"] = {k: text(data, k) for k in ("spec", "standards")}
-        if t["level"] == 4:
-            t["independent"] = text(data, "independent")
+        _proof(t, data)
     t["snapshot"] = snapshot(db.root, list(t["start_files"]))
-    t.update(technical=result, phase="closed", closed=now(), last_head=db.head)
+    t.update(technical=result, phase="closed", closed=now(), last_head=db.head, workspace=str(db.root))
     if (
         result in ("failed", "deferred", "unverified", "disproved")
         and t["snapshot"] != t["start_files"]
