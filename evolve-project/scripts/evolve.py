@@ -44,9 +44,9 @@ FIELDS = {
     "pause": "reason user",
     "stop": "reason user",
     "end": "reason",
-    "reconcile": "note",
+    "reconcile": "note used effects_checked",
     "repair": "revision",
-    "mode": "reason",
+    "mode": "reason custom_actions",
     "delivery": "task stage evidence",
     "metrics": "tokens seconds cost_usd agent_runs reviews",
 }
@@ -74,6 +74,7 @@ def status(db, s, task=None):
     active = flow.current(s)
     focus = s["tasks"][task] if task else active
     same_root = not run or run["workspace"] == str(db.root)
+    stale = flow.stale_tasks(db, s)
     legacy = db.primary / ".scratch" / "evolve-project" / "current.md"
     return dict(
         project_id=db.project_id,
@@ -88,10 +89,13 @@ def status(db, s, task=None):
         changed=journal.drift(db.root, focus["snapshot"]) if focus and same_root else None,
         head_changed=bool(run and run.get("head") != db.head),
         direction=s.get("direction"),
+        stale_tasks=stale,
         pending=flow.pending(s),
         results=dict(Counter(t["technical"] for t in s["tasks"].values())),
         awaiting_acceptance=[
-            t["id"] for t in s["tasks"].values() if flow.eligible(t) and t["acceptance"] == "pending"
+            t["id"]
+            for t in s["tasks"].values()
+            if t["id"] not in stale and flow.eligible(t) and t["acceptance"] == "pending"
         ],
         recent=s["history"][-8:],
         ideas=s["ideas"][-6:],
@@ -138,7 +142,7 @@ def readonly(db, s, a, data):
         facts = dict(data)
         if a.task:
             t = s["tasks"][a.task]
-            if not flow.eligible(t) or any(
+            if not flow.ready(db, s, t) or any(
                 s["tasks"][p]["acceptance"] != "accepted" for p in t["depends"]
             ):
                 return {
@@ -218,9 +222,17 @@ def mutate(db, s, a, data):
                 unlock=a.unlock,
                 auto=a.auto,
                 reason=data.get("reason", ""),
+                **({"custom_actions": data["custom_actions"]} if "custom_actions" in data else {}),
             )
             previous = s["config"].get("values", {}).get(key)
             s["config"] = new
+            if (
+                key == "run.goal"
+                and value == "single"
+                and s["run"]
+                and s["run"]["status"] in ("running", "paused", "blocked")
+            ):
+                s["run"].update(mode="single", limit=1)
             flow.event(
                 s,
                 "mode",
@@ -240,13 +252,13 @@ def mutate(db, s, a, data):
         if cmd == "verify":
             return flow.verify_later(db, s, data)
         if cmd == "decision":
-            return flow.decide(s, data)
+            return flow.decide(db, s, data)
         if cmd == "delivery":
             t = s["tasks"][flow.text(data, "task")]
             stage = flow.text(data, "stage")
             flow.require(stage in ("integrated", "published"), "unknown delivery stage")
             flow.require(
-                flow.eligible(t) and t["acceptance"] == "accepted", "record actual acceptance first"
+                flow.ready(db, s, t) and t["acceptance"] == "accepted", "record actual acceptance first"
             )
             flow.require(stage == "integrated" or t["integrated"], "record integration first")
             proof = flow.text(data, "evidence")

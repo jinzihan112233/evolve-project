@@ -203,3 +203,25 @@ class CliTests(unittest.TestCase):
         self.cli("start", "--task", "not for start", "--goal", "not saved", rc=2)
         self.cli("start", "--goal", "not saved", data={"event_id": "stray"}, rc=2)
         self.assertEqual(self.cli("status")["rev"], 0)
+
+    def test_tightened_rounds_and_redirected_goal(self):
+        owner = self.cli("start", "--goal", "original", "--rounds", "4")["owner"]
+        self.cli("pause", "--run", owner, data={"reason": "changed goal"})
+        self.cli("mode", "run.goal", "single", "--lock")
+        r = self.cli("resume")
+        self.assertEqual(r["limit"], 1)
+        self.cli(
+            "direction",
+            "--run",
+            r["owner"],
+            data=dict(vision="print", next="show Rui only", avoid="network"),
+        )
+        self.cli(
+            "select",
+            "--run",
+            r["owner"],
+            data=dict(
+                title="Rui", basis="shift change", check="Rui only", preserve="order", files=["r.txt"]
+            ),
+        )
+        self.assertEqual(self.cli("status")["task"]["milestone"], "show Rui only")

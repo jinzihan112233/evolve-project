@@ -155,3 +155,59 @@ class FlowTests(unittest.TestCase):
         self.send("retry", reason="second")
         with self.assertRaises(ValueError):
             self.send("retry", reason="third")
+
+    def test_lost_latest_does_not_refund_the_only_round(self):
+        self.send("start", goal="one", rounds=1)
+        tid = self.select()
+        self.db.file.rename(self.db.folder / "interrupted.part")
+        rev = self.db.backup()["rev"]
+        self.db.repair(rev)
+        with self.assertRaises(ValueError):
+            self.send("reconcile", note="unknown limits")
+        self.send("reconcile", note="rechecked files and effects", used=1, effects_checked=True)
+        info = self.send("resume")
+        self.assertEqual(info["used"], 1)
+        self.assertEqual(info["task"], tid)
+        self.finish()
+        with self.assertRaisesRegex(ValueError, "budget"):
+            self.select()
+
+    def test_late_evidence_clears_current_stalls(self):
+        self.send("start", goal="four", rounds=4)
+        tasks = []
+        for _ in range(2):
+            tasks.append(self.select(before="old"))
+            self.send("finish", outcome="unverified", evidence="pending")
+        for i, tid in enumerate(tasks):
+            with self.db.write() as s:
+                workflow.verify_later(
+                    self.db, s, dict(task=tid, evidence="retested", spec="ok", standards="ok")
+                )
+            self.assertEqual(self.db.read()["run"]["stalls"], 1 - i)
+        self.select()
+
+    def test_closed_unaccepted_drift_blocks_approval_and_dependency(self):
+        self.send("start", goal="before")
+        tid = self.select()
+        self.finish()
+        self.send("pause", reason="handoff")
+        (self.root / "output.txt").write_text("new")
+        self.assertIn(tid, self.send("resume")["stale_tasks"])
+        with self.assertRaises(ValueError):
+            self.send("decision", task=tid, verdict="accepted", reason="stale proof")
+        with self.assertRaises(ValueError):
+            self.select(depends=[tid])
+
+    def test_restrict_verification_between_runs(self):
+        self.send("start", goal="upgrade")
+        tid = self.select(before="before")
+        self.send("pause", reason="make stricter")
+        with self.db.write() as s:
+            s["config"] = {"values": {"verification.level": "L4"}, "locks": ["verification.level"]}
+        self.send("resume")
+        with self.assertRaises(ValueError):
+            self.send("finish", outcome="verified", evidence="ok", spec="ok", standards="ok")
+        self.send(
+            "finish", outcome="verified", evidence="ok", spec="ok", standards="ok", independent="case"
+        )
+        self.assertEqual(self.db.read()["tasks"][tid]["level"], 4)

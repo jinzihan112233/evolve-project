@@ -349,6 +349,61 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(settings.resolve(limited, all_facts | {"custom_actions": ["local"]})["capabilities"], ["local"])
         self.assertEqual(settings.resolve({}, {"grants": ["local"]})["effective"]["autonomy.preset"], "B")
 
+    def test_t16_custom_ceiling_round_trips_without_persisting_grants(self):
+        actions = ["workspace", "local", "issues"]
+        config = settings.change({}, "autonomy.preset", "custom", custom_actions=actions)
+        actions.append("merge")
+        updated = settings.change(config, "reporting.preference", "silent")
+        self.assertIsNot(updated["custom_actions"], config["custom_actions"])
+        restored = json.loads(json.dumps(updated))
+        self.assertEqual(restored["custom_actions"], ["workspace", "local", "issues"])
+        self.assertEqual(settings.resolve(restored, {})["capabilities"], [])
+        facts = {"grants": ["workspace", "local", "issues", "push"], "effects": {"push": [], "issues": []}}
+        self.assertEqual(settings.resolve(restored, facts)["capabilities"], restored["custom_actions"])
+        restricted = facts | {"blocked_actions": ["local"], "effects": {"issues": ["notify"]}}
+        self.assertEqual(settings.resolve(restored, restricted)["capabilities"], ["workspace"])
+
+    def test_t16_locked_custom_ceiling_can_only_narrow_at_runtime(self):
+        key = "autonomy.preset"
+        config = settings.change({}, key, "custom", custom_actions=["workspace", "local"])
+        locked = settings.change(config, key, "custom", lock=True)
+        facts = clean_diff(grants=["workspace", "local", "merge"], custom_actions=["local", "merge"],
+                           temporary={key: "D"}, explicit={key: "E"})
+        original = deepcopy((locked, facts))
+        self.assertEqual(settings.resolve(locked, facts)["capabilities"], ["local"])
+        self.assertFalse(settings.merge_check(locked, facts)["allowed"])
+        self.assertEqual(settings.resolve(locked, {"grants": ["workspace", "local"]})["capabilities"],
+                         ["workspace", "local"])
+        with self.assertRaises(ValueError):
+            settings.change(locked, key, "custom", custom_actions=["merge"])
+        unlocked = settings.change(locked, key, "custom", unlock=True)
+        self.assertEqual(unlocked["custom_actions"], ["workspace", "local"])
+        changed = settings.change(unlocked, key, "custom", custom_actions=["merge"])
+        self.assertTrue(settings.merge_check(changed, clean_diff())["allowed"])
+        self.assertNotIn("custom_actions", settings.change(changed, key, "B"))
+        self.assertEqual((locked, facts), original)
+
+    def test_t16_legacy_and_empty_custom_ceilings(self):
+        key = "autonomy.preset"
+        legacy = {"values": {key: "custom"}, "locks": []}
+        facts = {"custom_actions": ["local"], "grants": ["local"]}
+        self.assertEqual(settings.resolve(legacy, facts)["capabilities"], ["local"])
+        self.assertEqual(settings.resolve(legacy | {"locks": [key]}, facts)["capabilities"], [])
+        locked = settings.change(legacy, key, "custom", lock=True, custom_actions=[])
+        self.assertEqual(locked["custom_actions"], [])
+        self.assertEqual(settings.resolve(locked, facts)["capabilities"], [])
+
+    def test_invalid_custom_actions_on_write_and_reload(self):
+        key = "autonomy.preset"
+        for invalid in ("local", {"local": True}, [""], [1], ["local", "unknown"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                settings.change({}, key, "custom", custom_actions=invalid)
+            with self.subTest(saved=invalid), self.assertRaises(ValueError):
+                settings.resolve({"values": {key: "custom"}, "custom_actions": invalid}, {})
+        for target, value in ((key, "B"), ("merge.policy", "custom")):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                settings.change({}, target, value, custom_actions=["local"])
+
     def test_t18_fail_closed_when_any_required_evidence_is_missing(self):
         self.assertEqual(settings.merge_check({}, clean_diff()), {"allowed": True, "reasons": []})
         for key in clean_diff():

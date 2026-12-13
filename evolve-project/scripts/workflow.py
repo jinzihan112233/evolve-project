@@ -100,6 +100,8 @@ def _claim(db, s, cmd, data):
     changed_head = r["head"] != db.head
     if t and (changed or changed_head):
         t["reconcile"] = True
+    if s["config"].get("values", {}).get("run.goal") == "single":
+        r.update(limit=1, mode="single")
     r.update(status="running", owner=uuid.uuid4().hex)
     event(s, cmd, id=r["id"])
     return dict(
@@ -113,6 +115,7 @@ def _claim(db, s, cmd, data):
         pending=pending(s),
         task=r["current"],
         reconcile=bool(t and t.get("reconcile")),
+        stale_tasks=stale_tasks(db, s),
     )
 
 
@@ -131,7 +134,7 @@ def _select(db, s, r, data):
     )
     for dep in deps:
         parent = s["tasks"].get(dep)
-        require(parent and eligible(parent), f"dependency {dep} is not technically ready")
+        require(parent and ready(db, s, parent), f"dependency {dep} is not technically ready")
     level = data.get("level", 3)
     require(level in (3, 4), "level must be 3 or 4")
     risk = data.get("risk", "normal")
@@ -143,7 +146,7 @@ def _select(db, s, r, data):
     tid = f"{r['id']}-{r['used'] + 1}"
     t.update(
         id=tid,
-        milestone=data.get("milestone", r["goal"]),
+        milestone=data.get("milestone", r.get("focus", r["goal"])),
         level=level,
         risk=risk,
         depends=deps,
@@ -174,6 +177,27 @@ def eligible(t):
     )
 
 
+def needs_independent(s, t):
+    return t["level"] == 4 or s["config"].get("values", {}).get("verification.level") == "L4"
+
+
+def ready(db, s, t):
+    return (
+        eligible(t)
+        and t.get("workspace") == str(db.root)
+        and (not needs_independent(s, t) or t.get("independent"))
+        and not drift(db.root, t["snapshot"])
+    )
+
+
+def stale_tasks(db, s):
+    return [
+        k
+        for k, v in s["tasks"].items()
+        if v["acceptance"] == "pending" and eligible(v) and not ready(db, s, v)
+    ]
+
+
 def _checkpoint(db, s, t, data):
     t["notes"].append({"at": now(), "note": text(data, "note")})
     if "before" in data:
@@ -195,28 +219,42 @@ def _checkpoint(db, s, t, data):
     }
 
 
-def _proof(t, data):
+def _proof(s, t, data):
     require(not t.get("invalidated_by"), "revalidate dependencies first")
     require(t["acceptance"] == "pending", "replan a rejected task")
     require(t.get("before"), "missing independent baseline")
     t["review"] = {k: text(data, k) for k in ("spec", "standards")}
-    if t["level"] == 4 or "independent" in data:
+    if needs_independent(s, t) or "independent" in data:
+        t["level"] = 4
         t["independent"] = text(data, "independent")
 
 
 def verify_later(db, s, data):
     """Accept late evidence only for the exact archived implementation, never a different revision."""
     task = s["tasks"][text(data, "task")]
-    require(task["technical"] == "unverified", "only awaiting evidence can be rechecked")
+    upgrade = eligible(task) and needs_independent(s, task) and not task.get("independent")
+    require(task["technical"] == "unverified" or upgrade, "only awaiting evidence can be rechecked")
     require(
         task.get("workspace") == str(db.root)
         and task.get("last_head") == db.head
         and not drift(db.root, task["snapshot"]),
         "implementation changed; replan on a fresh baseline",
     )
-    _proof(task, data)
+    _proof(s, task, data)
     task["prior_evidence"] = task["evidence"]
     task.update(technical="verified", evidence=text(data, "evidence"), rechecked=now())
+    r = s["run"]
+    if r and task["id"].startswith(r["id"] + "-"):
+        stalls = 0
+        for n in range(r["used"], 0, -1):
+            item = s["tasks"].get(f"{r['id']}-{n}")
+            if not item or item["technical"] in ("verified", "disproved"):
+                break
+            if item["technical"] != "pending":
+                stalls += 1
+        r["stalls"] = stalls
+        if stalls < 2:
+            r.pop("extra_probe", None)
     event(s, "verified_later", task=task["id"])
     return {"task": task["id"], "technical": task["technical"], "acceptance": task["acceptance"]}
 
@@ -227,7 +265,7 @@ def _finish(db, s, r, t, data):
     require(not t.get("reconcile"), "reconcile changed files and checkpoint before continuing")
     t["evidence"] = text(data, "evidence")
     if result == "verified":
-        _proof(t, data)
+        _proof(s, t, data)
     t["snapshot"] = snapshot(db.root, list(t["start_files"]))
     t.update(technical=result, phase="closed", closed=now(), last_head=db.head, workspace=str(db.root))
     if (
@@ -255,13 +293,13 @@ def _finish(db, s, r, t, data):
     }
 
 
-def decide(s, data):
+def decide(db, s, data):
     tid, choice = text(data, "task"), text(data, "verdict")
     require(tid in s["tasks"], "unknown task")
     t = s["tasks"][tid]
     require(choice in ("accepted", "rejected", "changes_requested"), "invalid verdict")
     if choice == "accepted":
-        require(eligible(t), "not technically ready for acceptance")
+        require(ready(db, s, t), "evidence is stale or not ready for acceptance")
         require(
             all(s["tasks"][dep]["acceptance"] == "accepted" for dep in t["depends"]),
             "accept or separate dependencies first",
@@ -332,6 +370,15 @@ def apply(db, s, cmd, data, owner):
         require(
             cmd == "reconcile", "verify live workspace, budget and receipts before reconciling backup"
         )
+        require(
+            data.get("effects_checked") is True, "verify receipts, constraints and active writers first"
+        )
+        if s["run"]:
+            r = s["run"]
+            require(
+                type(data.get("used")) is int and data["used"] == r["used"],
+                "used rounds disagree or unknown; do not resume from a stale copy",
+            )
         event(s, "reconciled", note=text(data, "note"))
         s.pop("recovery_required")
         if s["run"] and s["run"]["status"] == "running":
@@ -363,13 +410,14 @@ def apply(db, s, cmd, data, owner):
     if cmd == "intent":
         return _effect(s, cmd, data)
     if cmd == "decision":
-        return decide(s, data)
+        return decide(db, s, data)
     if cmd == "idea":
         return _idea(s, data)
     if cmd == "select":
         return _select(db, s, r, data)
     if cmd == "direction":
         s["direction"] = {k: text(data, k) for k in ("vision", "next", "avoid")}
+        r["focus"] = s["direction"]["next"]
         event(s, "direction", **s["direction"])
         return s["direction"]
     t = current(s)

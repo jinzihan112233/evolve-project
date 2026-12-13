@@ -167,6 +167,7 @@ class Store:
         self.folder = self.primary / ".evolve"
         self.file = self.folder / "state.json"
         self.previous = self.folder / "previous.json"
+        self.mirror = self.folder / "recovery.json"
 
     def empty(self):
         return dict(
@@ -205,13 +206,22 @@ class Store:
         check_path(self.folder)
         check_path(self.file)
         if self.file.exists():
-            return self._load(self.file)
-        if self.previous.exists():
+            result = self._load(self.file)
+            if self.mirror.exists():
+                check_path(self.mirror)
+                if self.mirror.read_bytes() != self.file.read_bytes():
+                    raise ValueError(
+                        "incomplete transaction: compare the recovery mirror before proceeding"
+                    )
+            return result
+        if self.previous.exists() or self.mirror.exists():
             raise ValueError("missing state.json; inspect backup before proceeding")
         return self.empty()
 
     def backup(self):
-        return self._load(self.previous)
+        # A prior *revision* may be behind a charged round or an external intent.
+        # Only the last pre-published generation is eligible for automatic repair.
+        return self._load(self.mirror)
 
     @contextlib.contextmanager
     def _lock(self):
@@ -224,7 +234,10 @@ class Store:
     def _save(self, state):
         state["rev"] += 1
         state["updated"] = now()
-        _replace(self.file, canonical({"state": state, "sha256": digest(canonical(state))}) + b"\n")
+        encoded = canonical({"state": state, "sha256": digest(canonical(state))}) + b"\n"
+        check_path(self.mirror)
+        _replace(self.mirror, encoded)
+        _replace(self.file, encoded)
 
     @contextlib.contextmanager
     def write(self):
@@ -253,6 +266,14 @@ class Store:
                 raise ValueError("backup has changed")
             if self.file.exists():
                 raw = self.file.read_bytes()
+                try:
+                    current = self._load(self.file)
+                except ValueError:
+                    current = None
+                if current and current["rev"] >= s["rev"]:
+                    raise ValueError(
+                        "recovery mirror not newer than conflicting primary; preserve both"
+                    )
                 _replace(self.folder / ("damaged-" + digest(raw)[:16] + ".json"), raw)
             s["recovery_required"] = True
             self._save(s)

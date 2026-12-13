@@ -266,23 +266,40 @@ def _values(values):
     return values.copy()
 
 
+def _custom_actions(value):
+    actions = _strings(value, "custom_actions")
+    if not set(actions).issubset(_ACTIONS):
+        raise ValueError("Unknown action in custom_actions")
+    return actions.copy()
+
+
 def _config(config):
-    if not isinstance(config, dict) or config.keys() - {"values", "locks"}:
-        raise ValueError("Configuration accepts only values and locks")
+    if not isinstance(config, dict) or config.keys() - {"values", "locks", "custom_actions"}:
+        raise ValueError("Configuration accepts only values, locks and custom_actions")
     locks = _strings(config.get("locks", []), "locks")
     if len(set(locks)) != len(locks) or set(locks) - _CATALOG.keys():
         raise ValueError("Unknown or duplicate lock")
-    return _values(config.get("values", {})), locks.copy()
+    values = _values(config.get("values", {}))
+    actions = None
+    if "custom_actions" in config:
+        if values.get("autonomy.preset") != "custom":
+            raise ValueError("custom_actions requires autonomy.preset=custom")
+        actions = _custom_actions(config["custom_actions"])
+    return values, locks.copy(), actions
 
 
-def change(config: dict, key: str, value: str, *, lock=False, unlock=False, auto=False, reason='') -> dict:
+def change(config: dict, key: str, value: str, *, lock=False, unlock=False, auto=False, reason='',
+           custom_actions=None) -> dict:
     """Return a new sparse config. To unlock only, pass the current value.
+
+    For autonomy.preset=custom, supply a list of action names, never grants.
+    None preserves the saved list; [] clears it. Leaving custom drops the list.
 
     For a durable tune the caller attests cross-task evidence via reason and
     journals the recommendation, old state and outcome. Only a one-way reduction
     of optional work is tunable; undo explicitly from the saved previous value.
     """
-    values, locks = _config(config)
+    values, locks, saved_actions = _config(config)
     if not isinstance(key, str) or not isinstance(reason, str) or not all(
             isinstance(flag, bool) for flag in (lock, unlock, auto)):
         raise ValueError("Expected string key and reason, and boolean flags")
@@ -297,10 +314,17 @@ def change(config: dict, key: str, value: str, *, lock=False, unlock=False, auto
     previous = values.get(key, field["default"])
     if auto and (not reason.strip() or field["auto_tuning"].get(previous) != value):
         raise ValueError("Automatic change requires an eligible transition and cross-task evidence")
+    if custom_actions is not None:
+        if key != "autonomy.preset" or value != "custom":
+            raise ValueError("custom_actions requires autonomy.preset=custom")
+        saved_actions = _custom_actions(custom_actions)
     if lock:
         locks.append(key)
     values[key] = value
-    return {"values": values, "locks": locks}
+    result = {"values": values, "locks": locks}
+    if values.get("autonomy.preset") == "custom" and saved_actions is not None:
+        result["custom_actions"] = saved_actions
+    return result
 
 
 _CHOICES = {
@@ -330,10 +354,10 @@ def _validate_facts(facts):
             raise ValueError(f"{name} must be boolean")
     if facts.get("native_schedule") is not None and not isinstance(facts["native_schedule"], bool):
         raise ValueError("native_schedule must be boolean or null")
-    for name in ("grants", "blocked_actions", "custom_actions", "evidence", "unverified", "waste_tasks"):
+    for name in ("grants", "blocked_actions", "evidence", "unverified", "waste_tasks"):
         _strings(facts.get(name, []), name)
-    if not set(facts.get("custom_actions", [])).issubset(_ACTIONS):
-        raise ValueError("Unknown action in custom_actions")
+    if "custom_actions" in facts:
+        _custom_actions(facts["custom_actions"])
     for name in ("needed_features", "available_features", "required_features", "verified_features"):
         if set(_strings(facts.get(name, []), name)) - _FEATURES.keys():
             raise ValueError(f"Unknown feature in {name}")
@@ -348,10 +372,8 @@ def _validate_facts(facts):
         raise ValueError("A behavior change cannot be documentation-only")
 
 
-def _permissions(preset, facts):
+def _permissions(preset, facts, ceiling):
     """Compute the action intersection, not a promotion to an entire tier."""
-    ceiling = (facts.get("custom_actions", []) if preset == "custom" else
-               _CATALOG["autonomy.preset"]["options"][preset]["actions"])
     grants = facts.get("grants", [])
     denied = facts.get("blocked_actions", [])
     allowed, blocked = [], {}
@@ -463,7 +485,7 @@ def resolve(config: dict, facts: dict) -> dict:
     of permissions. Use capabilities for individual grants and merge_check for
     mainline admission. Workflow blockers require isolation or a human decision.
     """
-    values, locks = _config(config)
+    values, locks, saved_actions = _config(config)
     _validate_facts(facts)
     requested = {k: field["default"] for k, field in _CATALOG.items()}
     sources = dict.fromkeys(requested, "default")
@@ -479,7 +501,18 @@ def resolve(config: dict, facts: dict) -> dict:
     effective = {k: _CATALOG[k]["default"] if v == "auto" else v for k, v in requested.items()}
 
     preset = effective["autonomy.preset"]
-    capabilities, blocked = _permissions(preset, facts)
+    if preset == "custom":
+        # Unlocked callers can still supply a temporary list. A legacy lock
+        # without a saved list has no reviewed actions to delegate.
+        saved_actions = saved_actions or []
+        ceiling = set(facts.get("custom_actions", saved_actions))
+        if "autonomy.preset" in locks:
+            if ceiling.difference(saved_actions):
+                ignored.append("Ignored expansion of locked autonomy.preset custom_actions.")
+            ceiling.intersection_update(saved_actions)
+    else:
+        ceiling = _CATALOG["autonomy.preset"]["options"][preset]["actions"]
+    capabilities, blocked = _permissions(preset, facts, ceiling)
     highest = next((tier for tier, adds in reversed(_TIERS.items()) if not set(adds).isdisjoint(capabilities)), "none")
     effective["autonomy.preset"] = "custom" if preset == "custom" and capabilities else highest
     native = facts.get("native_schedule")

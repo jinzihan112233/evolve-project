@@ -36,11 +36,13 @@ class JournalTests(unittest.TestCase):
         self.db.file.write_bytes(b"{")
         with self.assertRaises(ValueError):
             self.db.read()
-        self.assertEqual(self.db.backup()["goal"], "one")
+        self.assertEqual(self.db.backup()["goal"], "two")
         with self.assertRaises(ValueError), self.db.write():
             pass
-        self.db.repair(1)
-        self.assertEqual(self.db.read()["goal"], "one")
+        with self.assertRaises(ValueError):
+            self.db.repair(1)
+        self.db.repair(2)
+        self.assertEqual(self.db.read()["goal"], "two")
         self.assertTrue(self.db.read()["recovery_required"])
 
     def test_moved_record_and_edited_record_are_not_live_authority(self):
